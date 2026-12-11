@@ -251,3 +251,10 @@ private class ScrollRevealNode(
         }
     }
 }
+
+/** Reveal state of the screen currently being composed; null disables scroll-in animations. */
+val LocalScrollRevealState = androidx.compose.runtime.staticCompositionLocalOf<ScrollRevealState?> { null }
+
+/** [scrollReveal] using [LocalScrollRevealState]. */
+@Composable
+fun Modifier.revealOnScroll(key: String): Modifier = scrollReveal(LocalScrollRevealState.current, key)

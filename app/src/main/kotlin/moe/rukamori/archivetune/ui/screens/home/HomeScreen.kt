@@ -34,6 +34,22 @@ import moe.rukamori.archivetune.ui.component.LocalMenuState
 import moe.rukamori.archivetune.ui.screens.home.HomeContent
 import moe.rukamori.archivetune.ui.screens.home.HomeStatePane
 import moe.rukamori.archivetune.home.HomeViewModel
+import androidx.compose.foundation.layout.asPaddingValues
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.setValue
+import moe.rukamori.archivetune.LocalPlayerAwareWindowInsets
+import moe.rukamori.archivetune.constants.HomeHiddenBlocksKey
+import moe.rukamori.archivetune.constants.HomeLayoutOrderKey
+import moe.rukamori.archivetune.constants.RecommendationBubbleMode
+import moe.rukamori.archivetune.constants.RecommendationBubbleModeKey
+import moe.rukamori.archivetune.ui.motion.LocalScrollRevealState
+import moe.rukamori.archivetune.ui.motion.rememberScrollRevealState
+import moe.rukamori.archivetune.ui.screens.home.foryou.ForYouBubbleScrollState
+import moe.rukamori.archivetune.ui.screens.home.foryou.ForYouFloatingBubble
+import moe.rukamori.archivetune.ui.screens.home.foryou.rememberForYouContent
+import moe.rukamori.archivetune.ui.screens.home.layout.HomeLayout
+import moe.rukamori.archivetune.utils.rememberEnumPreference
+import moe.rukamori.archivetune.utils.rememberPreference
 
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
@@ -52,6 +68,14 @@ fun HomeScreen(
     val mediaMetadataProvider = remember(mediaMetadataState) { { mediaMetadataState.value } }
 
     val lazyListState = rememberLazyListState()
+    val revealState = rememberScrollRevealState()
+    val bubbleScrollState = remember { ForYouBubbleScrollState() }
+    val (storedLayoutOrder) = rememberPreference(HomeLayoutOrderKey, "")
+    val (storedHiddenBlocks) = rememberPreference(HomeHiddenBlocksKey, "")
+    val homeLayout = remember(storedLayoutOrder, storedHiddenBlocks) {
+        HomeLayout.parse(storedLayoutOrder, storedHiddenBlocks)
+    }
+    var bubbleMode by rememberEnumPreference(RecommendationBubbleModeKey, RecommendationBubbleMode.FLOATING)
     val forgottenFavoritesGridState = rememberLazyGridState()
     val scope = rememberCoroutineScope()
     val lifecycleOwner = LocalLifecycleOwner.current
@@ -117,7 +141,11 @@ fun HomeScreen(
                     } else {
                         Modifier
                     },
-                ),
+                )
+                // Observe-only connections (never consume): fling speed for scroll-in skipping, and
+                // scroll direction for hiding the floating bubble.
+                .nestedScroll(revealState.nestedScrollConnection)
+                .nestedScroll(bubbleScrollState.nestedScrollConnection),
     ) {
         when (val state = screenState) {
             HomeScreenState.Loading -> {
@@ -147,6 +175,12 @@ fun HomeScreen(
             }
 
             is HomeScreenState.Success -> {
+                val forYouContent =
+                    rememberForYouContent(
+                        quickPicks = state.uiState.quickPicks,
+                        similarRecommendations = state.uiState.similarRecommendations,
+                    )
+                CompositionLocalProvider(LocalScrollRevealState provides revealState) {
                 HomeContent(
                     uiState = state.uiState,
                     mediaMetadata = mediaMetadataProvider,
@@ -159,7 +193,24 @@ fun HomeScreen(
                     forgottenFavoritesGridState = forgottenFavoritesGridState,
                     onAction = viewModel::onAction,
                     headerScrollConnection = headerScrollConnection,
+                    homeLayout = homeLayout,
+                    recommendationBubbleMode = bubbleMode,
+                    forYouContent = forYouContent,
                 )
+                }
+
+                if (bubbleMode == RecommendationBubbleMode.FLOATING && state.uiState.selectedChip == null) {
+                    ForYouFloatingBubble(
+                        content = forYouContent,
+                        scrollState = bubbleScrollState,
+                        bottomInset = LocalPlayerAwareWindowInsets.current.asPaddingValues().calculateBottomPadding(),
+                        mediaMetadata = mediaMetadataProvider,
+                        isPlaying = isPlayingProvider,
+                        playerConnection = playerConnection,
+                        navController = navController,
+                        onHideBubble = { bubbleMode = RecommendationBubbleMode.OFF },
+                    )
+                }
             }
         }
     }
