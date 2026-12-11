@@ -10,6 +10,7 @@ package moe.rukamori.archivetune.ui.screens.settings
 
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalUriHandler
@@ -77,6 +78,15 @@ fun AccountSettings(
             navController = navController,
             onSaveCurrentAccount = actions.saveCurrentAccount,
         )
+
+    // Opened from Home's service switcher ("Connect Spotify"): show the Spotify login once state is known.
+    LaunchedEffect(spotifyState.isLoading) {
+        if (spotifyState.isLoading) return@LaunchedEffect
+        val handle = navController.currentBackStackEntry?.savedStateHandle ?: return@LaunchedEffect
+        if (handle.remove<Boolean>(OPEN_SPOTIFY_LOGIN_ARG) == true && !spotifyState.isAuthenticated) {
+            modals.openSpotifyLogin()
+        }
+    }
 
     val displayName =
         when {
@@ -227,3 +237,6 @@ private fun AccountSettingsPreview() {
         )
     }
 }
+
+/** Set on Account settings' back-stack entry to open the Spotify login sheet on arrival. */
+const val OPEN_SPOTIFY_LOGIN_ARG = "openSpotifyLogin"

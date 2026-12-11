@@ -20,6 +20,7 @@ import moe.rukamori.archivetune.constants.UseSpotifyHomeKey
 import moe.rukamori.archivetune.constants.ServiceSwitcherEnabledKey
 import moe.rukamori.archivetune.ui.screens.home.services.MusicService
 import moe.rukamori.archivetune.ui.screens.home.services.ServiceSwitcherHost
+import moe.rukamori.archivetune.ui.screens.settings.OPEN_SPOTIFY_LOGIN_ARG
 import moe.rukamori.archivetune.musicrecognition.MusicRecognitionRoute
 import moe.rukamori.archivetune.ui.screens.Screens
 import moe.rukamori.archivetune.ui.screens.account.AccountScreen
@@ -63,6 +64,11 @@ fun NavGraphBuilder.navigationBuilder(
             spotifyConnected = spotifyConnected,
             useSpotifyHome = useSpotify,
             onSelectHomeService = { service -> useSpotify = service == MusicService.SPOTIFY },
+            onConnectSpotify = {
+                // Spotify login lives in Account settings; ask it to open the login sheet on arrival.
+                navController.navigate("settings/account")
+                navController.currentBackStackEntry?.savedStateHandle?.set(OPEN_SPOTIFY_LOGIN_ARG, true)
+            },
             onOpenLocal = { navController.navigate("local_songs") },
         ) { showSpotifyHome ->
             if (showSpotifyHome) {

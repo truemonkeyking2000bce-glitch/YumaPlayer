@@ -31,10 +31,11 @@
 
     <!-- Service switcher -->
     <string name="service_switcher_label">Music services</string>
-    <string name="service_youtube_music">YouTube Music</string>
+    <string name="service_youtube_music">YouTube</string>
     <string name="service_spotify">Spotify</string>
     <string name="service_local">On device</string>
     <string name="service_active">Active</string>
+    <string name="service_spotify_connect">Connect</string>
 
     <!-- Appearance: motion & home -->
     <string name="settings_motion_title">Motion</string>
@@ -57,7 +58,7 @@
     <string name="recommendation_bubble_inline">In feed</string>
     <string name="recommendation_bubble_off">Off</string>
     <string name="settings_service_switcher">Service switcher</string>
-    <string name="settings_service_switcher_desc">Swipeable bar on Home for YouTube Music, Spotify and on-device music</string>
+    <string name="settings_service_switcher_desc">Tap or swipe the bar on Home to switch between YouTube Music, Spotify and on-device music</string>
 
     <!-- Theme & background hub -->
     <string name="settings_theme_background">Theme &amp; background</string>
