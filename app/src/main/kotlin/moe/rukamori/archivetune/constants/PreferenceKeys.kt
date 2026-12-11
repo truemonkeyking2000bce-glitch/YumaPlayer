@@ -701,6 +701,13 @@ enum class HomeBackgroundStyle {
     PIXEL_SNOW,
     AURORA_SNOW,
     DOT_GRID,
+    SOLID,
+    GRADIENT,
+    IMAGE,
+    ;
+
+    /** Static, user-chosen backgrounds: never picked by "random background on startup". */
+    val isCustom: Boolean get() = this == SOLID || this == GRADIENT || this == IMAGE
 }
 
 // Keys for customized background
@@ -966,3 +973,36 @@ val SponsorBlockApiUrlKey = stringPreferencesKey("sponsorBlockApiUrl")
 val AddonRepositoriesKey = stringPreferencesKey("addonRepositories")
 
 val AmbientCanvasPresetKey = stringPreferencesKey("ambientCanvasPreset")
+
+// ---- UI overhaul: motion, home layout, recommendations, service switcher, custom backgrounds ----
+
+/** Persisted motion level (SUBTLE / FULL). "Off" stays on [DisableAnimationsKey]. */
+val AnimationLevelKey = stringPreferencesKey("animationLevel")
+
+/** Comma-separated [moe.rukamori.archivetune.ui.screens.home.layout.HomeBlock] ids, in display order. */
+val HomeLayoutOrderKey = stringPreferencesKey("homeLayoutOrder")
+
+/** Comma-separated hidden home block ids. */
+val HomeHiddenBlocksKey = stringPreferencesKey("homeHiddenBlocks")
+
+val GenreColumnSourceKey = stringPreferencesKey("genreColumnSource")
+val RecommendationBubbleModeKey = stringPreferencesKey("recommendationBubbleMode")
+val ServiceSwitcherEnabledKey = booleanPreferencesKey("serviceSwitcherEnabled")
+
+val HomeBackgroundSolidColorKey = intPreferencesKey("homeBackgroundSolidColor")
+val HomeBackgroundGradientPresetKey = stringPreferencesKey("homeBackgroundGradientPreset")
+val HomeBackgroundImageUriKey = stringPreferencesKey("homeBackgroundImageUri")
+val HomeBackgroundImageDimKey = floatPreferencesKey("homeBackgroundImageDim")
+
+/** What the first genre column shows. */
+enum class GenreColumnSource {
+    GENRES,
+    PLAYLISTS,
+}
+
+/** How the "For you" recommendations bubble is presented on Home. */
+enum class RecommendationBubbleMode {
+    FLOATING,
+    INLINE,
+    OFF,
+}

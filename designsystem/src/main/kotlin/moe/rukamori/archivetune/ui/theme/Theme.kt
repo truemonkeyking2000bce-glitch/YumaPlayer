@@ -39,6 +39,8 @@ import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
+import moe.rukamori.archivetune.LocalAnimationIntensity
+import moe.rukamori.archivetune.constants.AnimationIntensity
 import moe.rukamori.archivetune.constants.AppFontPreference
 import androidx.core.graphics.toColorInt
 
@@ -73,6 +75,7 @@ fun ArchiveTuneTheme(
     seedPalette: ThemeSeedPalette? = null,
     useSystemDynamicColor: Boolean = true,
     disableAnimations: Boolean = false,
+    animationIntensity: AnimationIntensity = if (disableAnimations) AnimationIntensity.OFF else AnimationIntensity.FULL,
     fontPreference: AppFontPreference = AppFontPreference.DEFAULT,
     customFontUri: String = "",
     dotMatrixAccents: Boolean = false,
@@ -205,6 +208,7 @@ fun ArchiveTuneTheme(
         LocalArchiveTuneFontFamily provides resolvedFontFamily,
         LocalAccentFontFamily provides accentFontFamily,
         LocalDisableAnimations provides disableAnimations,
+        LocalAnimationIntensity provides animationIntensity,
     ) {
         MaterialExpressiveTheme(
             colorScheme = colorScheme,

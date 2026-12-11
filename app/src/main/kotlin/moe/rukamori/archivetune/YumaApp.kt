@@ -70,6 +70,9 @@ import moe.rukamori.archivetune.ui.utils.LocalAppContentObscured
 import moe.rukamori.archivetune.utils.SyncUtils
 import moe.rukamori.archivetune.utils.dataStore
 import moe.rukamori.archivetune.utils.isLowRamDevice
+import moe.rukamori.archivetune.constants.AnimationIntensity
+import moe.rukamori.archivetune.constants.AnimationLevelKey
+import moe.rukamori.archivetune.ui.motion.rememberSystemAnimationsEnabled
 import moe.rukamori.archivetune.utils.rememberEnumPreference
 import moe.rukamori.archivetune.utils.rememberPreference
 
@@ -115,10 +118,22 @@ fun YumaApp(
     val customThemeColorValue by rememberPreference(CustomThemeColorKey, defaultValue = "default")
     val darkTheme by rememberEnumPreference(DarkModeKey, defaultValue = DarkMode.AUTO)
     val defaultDisableAnimations = remember(activity) { activity.applicationContext.isLowRamDevice() }
-    val disableAnimations by rememberPreference(
+    val legacyDisableAnimations by rememberPreference(
         DisableAnimationsKey,
         defaultValue = defaultDisableAnimations,
     )
+    val storedAnimationLevel by rememberPreference(AnimationLevelKey, defaultValue = "")
+    val systemAnimationsEnabled = rememberSystemAnimationsEnabled()
+    val animationIntensity =
+        remember(storedAnimationLevel, legacyDisableAnimations, systemAnimationsEnabled) {
+            AnimationIntensity.resolve(
+                storedLevel = storedAnimationLevel,
+                legacyAnimationsDisabled = legacyDisableAnimations,
+                systemAnimationsEnabled = systemAnimationsEnabled,
+            )
+        }
+    // Every existing consumer keeps reading a Boolean; "Off" now also follows the system setting.
+    val disableAnimations = !animationIntensity.isEnabled
     val marqueeEnabled by rememberPreference(
         MarqueeEnabledKey,
         defaultValue = true,
@@ -144,7 +159,7 @@ fun YumaApp(
 
     val randomStartupStyle =
         remember(randomHomeBackgroundOnStartup) {
-            HomeBackgroundStyle.entries.filterNot { it == HomeBackgroundStyle.OFF }.random()
+            HomeBackgroundStyle.entries.filterNot { it == HomeBackgroundStyle.OFF || it.isCustom }.random()
         }
 
     val effectiveHomeBackgroundStyle =
@@ -226,6 +241,7 @@ fun YumaApp(
         seedPalette = if (!enableDynamicTheme) dynamicThemeColorState.seedPalette else null,
         useSystemDynamicColor = dynamicThemeColorState.useSystemDynamicColor,
         disableAnimations = disableAnimations,
+        animationIntensity = animationIntensity,
         fontPreference = fontPreference,
         customFontUri = customFontUri,
         dotMatrixAccents = dotMatrixAccents,
