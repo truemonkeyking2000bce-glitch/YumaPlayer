@@ -334,8 +334,8 @@ private fun DrawScope.drawWordRun(
     }
 
     val bgAlphaFactor = ((bgPhraseFactor - visual.backgroundAlphaFadeFloor) / (1f - visual.backgroundAlphaFadeFloor).coerceAtLeast(0.01f)).coerceIn(0f, 1f)
-    val dimColor = style.textColor.copy(alpha = (visual.dimAlpha * baseOpacity).coerceIn(0f, 1f))
-    val bgDimColor = style.textColor.copy(alpha = (visual.dimAlpha * visual.backgroundAlpha * baseOpacity * bgAlphaFactor).coerceIn(0f, 1f))
+    val dimColor = (style.inactiveColor ?: style.textColor).copy(alpha = (visual.dimAlpha * baseOpacity).coerceIn(0f, 1f))
+    val bgDimColor = (style.inactiveColor ?: style.textColor).copy(alpha = (visual.dimAlpha * visual.backgroundAlpha * baseOpacity * bgAlphaFactor).coerceIn(0f, 1f))
 
     // Pass 1: dim layer
     for (word in words) {
@@ -392,7 +392,7 @@ private fun DrawScope.drawWordRun(
         val shouldDrawGlow = glowFromPx > 0f && look.glowRadiusPx > 0.05f && look.glowAlpha >= visual.glowInvisibleAlpha
         if (shouldDrawGlow) {
             val glowAlpha = (look.glowAlpha * look.opacity * baseOpacity * (if (word.isBackground) bgAlphaFactor else 1f)).coerceIn(0f, 1f)
-            val glowColor = style.textColor.copy(alpha = glowAlpha)
+            val glowColor = (style.glowColor ?: style.textColor).copy(alpha = glowAlpha)
             val sigma = look.glowRadiusPx * 0.5f
             val pad = 3f * sigma
             val rawBox = transformedWordRect(word, wobble)

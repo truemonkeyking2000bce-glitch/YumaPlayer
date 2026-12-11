@@ -6,6 +6,16 @@
 
 package moe.rukamori.archivetune.ui.player.player_0
 
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.size
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.unit.dp
+import moe.rukamori.archivetune.constants.MiniPlayerHeight
+import moe.rukamori.archivetune.mods.LocalActiveModStyle
+import moe.rukamori.archivetune.mods.ModBackground
+import moe.rukamori.archivetune.mods.ModImage
+import moe.rukamori.archivetune.mods.rememberModAnimationAllowed
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
@@ -94,6 +104,21 @@ internal fun UnifiedPlayerSheetLayers(
         }
 
         if (showMiniPlayer) {
+            val modPlaybar = LocalActiveModStyle.current?.playbar
+            // Playbar mod background: full width of the pill (the sheet clips it to the capsule shape).
+            if (modPlaybar != null && !modPlaybar.background.isNone) {
+                ModBackground(
+                    spec = modPlaybar.background,
+                    animate = rememberModAnimationAllowed() && isMiniPlayerVisible,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(MiniPlayerHeight)
+                        .graphicsLayer {
+                            val fraction = expansionFractionProvider()
+                            alpha = (1f - (fraction / 0.3f)).coerceIn(0f, 1f)
+                        },
+                )
+            }
             Box(
                 modifier = Modifier
                     .fillMaxSize()
@@ -109,7 +134,17 @@ internal fun UnifiedPlayerSheetLayers(
                     playbackProgress = playbackProgress,
                     onAction = onAction,
                     onMediaAreaClick = onExpandClick,
-                    isVisible = isMiniPlayerVisible
+                    isVisible = isMiniPlayerVisible,
+                    decoration = modPlaybar?.decorationGif?.let { ref ->
+                        {
+                            ModImage(
+                                ref = ref,
+                                contentScale = ContentScale.Fit,
+                                animate = rememberModAnimationAllowed() && isMiniPlayerVisible,
+                                modifier = Modifier.size(MiniPlayerDecorationSize),
+                            )
+                        }
+                    },
                 )
             }
         }
@@ -206,3 +241,5 @@ internal fun UnifiedPlayerSheetLayers(
         }
     }
 }
+
+private val MiniPlayerDecorationSize = 32.dp

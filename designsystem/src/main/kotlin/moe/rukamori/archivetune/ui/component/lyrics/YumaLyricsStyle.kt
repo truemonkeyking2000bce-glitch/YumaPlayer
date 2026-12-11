@@ -188,4 +188,8 @@ data class YumaLyricsStyle(
     val fontWeight: FontWeight = FontWeight.Bold,
     val lineSpacingMultiplier: Float = 1.333f,
     val tokens: YumaLyricsTokens = YumaLyricsTokens.Default,
+    /** Glow tint; null keeps the previous behaviour of glowing in [textColor]. */
+    val glowColor: Color? = null,
+    /** Colour of not-yet-sung / inactive text; null keeps [textColor] at the dim alpha. */
+    val inactiveColor: Color? = null,
 )

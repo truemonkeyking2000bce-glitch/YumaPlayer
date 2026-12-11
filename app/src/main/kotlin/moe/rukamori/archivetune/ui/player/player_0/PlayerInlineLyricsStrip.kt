@@ -5,6 +5,9 @@
 
 package moe.rukamori.archivetune.ui.player.player_0
 
+import moe.rukamori.archivetune.mods.LocalActiveModStyle
+import moe.rukamori.archivetune.mods.rememberModFontFamily
+import moe.rukamori.archivetune.ui.mods.ModColors
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
@@ -143,16 +146,21 @@ internal fun PlayerInlineLyricsStrip(
     val displayLine = activeLine ?: lastLine
 
     val fontFamily = LocalArchiveTuneFontFamily.current
-    val inlineLyricsStyle = remember(fontFamily) {
+    // The strip is a fixed one-line slot, so a lyrics mod only lends it its font and colours.
+    val modLyrics = LocalActiveModStyle.current?.lyrics
+    val modFontFamily = rememberModFontFamily(modLyrics?.font)
+    val inlineLyricsStyle = remember(fontFamily, modLyrics, modFontFamily) {
         YumaLyricsStyle(
             textScale = 15f / YumaLyricsTokens.Default.visual.baseFontSizeSp,
             alignment = YumaLyricsAlignment.Start,
             blurEnabled = false,
             showTranslation = false,
             showRomanization = false,
-            textColor = Color.White,
-            fontFamily = fontFamily,
+            textColor = ModColors.parse(modLyrics?.activeColor) ?: Color.White,
+            fontFamily = modFontFamily ?: fontFamily,
             fontWeight = FontWeight.Medium,
+            glowColor = ModColors.parse(modLyrics?.glowColor),
+            inactiveColor = ModColors.parse(modLyrics?.inactiveColor),
         )
     }
 
