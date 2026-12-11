@@ -1,0 +1,101 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- YumaPlayer (2026) | Original work by MuwMix / GPL-3.0 License -->
+<resources>
+    <string name="style_studio_title">Lyrics &amp; playbar studio</string>
+    <string name="style_studio_desc">Restyle lyrics and the playbar with a live preview, presets and .yumamod files</string>
+    <string name="style_studio_apply">Apply</string>
+    <string name="style_studio_turn_off">Turn off</string>
+    <string name="style_studio_more">More</string>
+    <string name="style_studio_save_preset">Save as preset</string>
+    <string name="style_studio_export">Export .yumamod</string>
+    <string name="style_studio_import">Import .yumamod</string>
+    <string name="style_studio_applied">Style applied</string>
+    <string name="style_studio_turned_off">Mods turned off</string>
+    <string name="style_studio_saved">Saved \"%1$s\"</string>
+    <string name="style_studio_exported">Exported</string>
+    <string name="style_studio_imported">Imported \"%1$s\"</string>
+    <string name="style_studio_imported_script_later">Imported \"%1$s\". Its script was not run; scripted mods are not available yet.</string>
+    <string name="style_studio_error">Couldn\'t do that: %1$s</string>
+    <string name="style_studio_active_badge">Active: %1$s</string>
+    <string name="style_studio_off_badge">Mods off</string>
+    <string name="style_studio_preset_name">Preset name</string>
+    <string name="style_studio_save">Save</string>
+    <string name="style_studio_cancel">Cancel</string>
+    <string name="style_studio_delete">Delete</string>
+    <string name="style_studio_motion_note">Motion follows your Animations setting (currently %1$s).</string>
+    <string name="style_studio_preview_song">Preview song</string>
+    <string name="style_studio_preview_artist">Yuma studio</string>
+
+    <string name="style_tab_presets">Presets</string>
+    <string name="style_tab_lyrics">Lyrics</string>
+    <string name="style_tab_colors">Colors</string>
+    <string name="style_tab_motion">Motion</string>
+    <string name="style_tab_background">Background</string>
+    <string name="style_tab_playbar">Playbar</string>
+
+    <string name="style_builtin_presets">Built-in</string>
+    <string name="style_my_presets">My presets</string>
+    <string name="style_no_presets">Save a style or import a .yumamod to see it here.</string>
+
+    <string name="style_presentation">How lyrics appear</string>
+    <string name="style_presentation_classic">Classic</string>
+    <string name="style_presentation_classic_desc">Sweep, letter wave and glow</string>
+    <string name="style_presentation_karaoke">Karaoke</string>
+    <string name="style_presentation_karaoke_desc">Bold word fill, no wave</string>
+    <string name="style_presentation_focus">Focus</string>
+    <string name="style_presentation_focus_desc">One big line at a time</string>
+    <string name="style_presentation_typewriter">Typewriter</string>
+    <string name="style_presentation_typewriter_desc">Words appear as they\'re sung</string>
+    <string name="style_presentation_glow_pulse">Glow pulse</string>
+    <string name="style_presentation_glow_pulse_desc">Strong glow with a gentle bounce</string>
+    <string name="style_presentation_minimal">Minimal</string>
+    <string name="style_presentation_minimal_desc">Fades only, lightest on battery</string>
+
+    <string name="style_font">Font</string>
+    <string name="style_font_app">App</string>
+    <string name="style_font_sans">Sans</string>
+    <string name="style_font_serif">Serif</string>
+    <string name="style_font_mono">Mono</string>
+    <string name="style_font_custom">Custom…</string>
+    <string name="style_size">Size</string>
+    <string name="style_weight">Weight</string>
+    <string name="style_line_spacing">Line spacing</string>
+    <string name="style_use_my_setting">Use my setting</string>
+    <string name="style_alignment">Alignment</string>
+    <string name="style_align_auto">Auto</string>
+    <string name="style_align_start">Start</string>
+    <string name="style_align_center">Center</string>
+    <string name="style_align_end">End</string>
+
+    <string name="style_active_color">Sung text</string>
+    <string name="style_inactive_color">Unsung text</string>
+    <string name="style_inactive_alpha">Unsung opacity</string>
+    <string name="style_glow_color">Glow</string>
+    <string name="style_color_theme">Theme</string>
+    <string name="style_hex_hint">#RRGGBB</string>
+
+    <string name="style_glow_strength">Glow strength</string>
+    <string name="style_blur">Blur other lines</string>
+    <string name="style_blur_on">On</string>
+    <string name="style_blur_off">Off</string>
+    <string name="style_blur_strength">Blur strength</string>
+    <string name="style_animation_speed">Animation speed</string>
+
+    <string name="style_background_lyrics">Lyrics background</string>
+    <string name="style_background_playbar">Playbar background</string>
+    <string name="style_bg_none">None</string>
+    <string name="style_bg_solid">Solid</string>
+    <string name="style_bg_gradient">Gradient</string>
+    <string name="style_bg_image">Image</string>
+    <string name="style_bg_gif">GIF</string>
+    <string name="style_pick_file">Choose file</string>
+    <string name="style_change_file">Change file</string>
+    <string name="style_remove">Remove</string>
+    <string name="style_dim">Dim</string>
+
+    <string name="style_slider_style">Slider style</string>
+    <string name="style_progress_color">Progress color</string>
+    <string name="style_thickness">Thickness</string>
+    <string name="style_thumb_gif">GIF thumb on the progress bar</string>
+    <string name="style_decoration_gif">GIF next to the mini player buttons</string>
+</resources>

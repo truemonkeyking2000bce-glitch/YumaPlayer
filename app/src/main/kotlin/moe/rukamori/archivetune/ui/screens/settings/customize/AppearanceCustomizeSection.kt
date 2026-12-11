@@ -36,6 +36,7 @@ import moe.rukamori.archivetune.utils.rememberPreference
 object CustomizeRoutes {
     const val THEME_BACKGROUND = "settings/appearance/theme_background"
     const val HOME_LAYOUT = "settings/appearance/home_layout"
+    const val STYLE_STUDIO = "settings/appearance/style_studio"
 }
 
 /**
@@ -47,6 +48,7 @@ internal fun AppearanceCustomizeSection(
     onNavigateThemeBackground: () -> Unit,
     onNavigateHomeLayout: () -> Unit,
     modifier: Modifier = Modifier,
+    onNavigateStyleStudio: () -> Unit = {},
 ) {
     val context = LocalContext.current
     val currentIntensity = LocalAnimationIntensity.current
@@ -64,6 +66,16 @@ internal fun AppearanceCustomizeSection(
                 description = stringResource(R.string.settings_theme_background_desc),
                 icon = { Icon(painterResource(R.drawable.ic_palette), null, modifier = Modifier.size(24.dp)) },
                 onClick = onNavigateThemeBackground,
+                showChevron = true,
+            )
+        }
+
+        item {
+            PreferenceEntry(
+                title = { Text(stringResource(R.string.style_studio_title)) },
+                description = stringResource(R.string.style_studio_desc),
+                icon = { Icon(painterResource(R.drawable.lyrics), null, modifier = Modifier.size(24.dp)) },
+                onClick = onNavigateStyleStudio,
                 showChevron = true,
             )
         }
