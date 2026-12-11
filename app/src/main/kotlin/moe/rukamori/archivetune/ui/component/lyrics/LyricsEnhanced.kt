@@ -11,6 +11,10 @@
 
 package moe.rukamori.archivetune.ui.component.lyrics
 
+import moe.rukamori.archivetune.LocalAnimationIntensity
+import moe.rukamori.archivetune.mods.LocalActiveModStyle
+import moe.rukamori.archivetune.mods.rememberModFontFamily
+import moe.rukamori.archivetune.ui.mods.applyTo
 import android.app.Activity
 import android.view.WindowManager
 import androidx.compose.foundation.lazy.LazyListState
@@ -155,7 +159,7 @@ fun LyricsEnhanced(
             },
         )
 
-    val yumaStyle =
+    val baseYumaStyle =
         remember(
             styleState.lyricsTextSize,
             styleState.lyricsLineBlur,
@@ -178,6 +182,14 @@ fun LyricsEnhanced(
                 fontFamily = styleState.lyricsFontFamily,
                 lineSpacingMultiplier = styleState.lyricsLineSpacing,
             )
+        }
+    // An active lyrics mod restyles on top of the user's settings; the motion level caps it.
+    val activeModStyle = LocalActiveModStyle.current
+    val animationIntensity = LocalAnimationIntensity.current
+    val modFontFamily = rememberModFontFamily(activeModStyle?.lyrics?.font)
+    val yumaStyle =
+        remember(baseYumaStyle, activeModStyle, animationIntensity, modFontFamily) {
+            activeModStyle?.lyrics?.applyTo(baseYumaStyle, animationIntensity, modFontFamily) ?: baseYumaStyle
         }
 
     val yumaPositionState = rememberYumaLyricsPositionMs(

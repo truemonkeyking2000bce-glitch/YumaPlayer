@@ -4,6 +4,8 @@
 
 package moe.rukamori.archivetune.ui.player.player_0
 
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.width
 import androidx.compose.animation.Crossfade
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Image
@@ -65,7 +67,9 @@ internal fun MiniPlayerContentInternal(
     onAction: (PlayerAction) -> Unit,
     modifier: Modifier = Modifier,
     onMediaAreaClick: () -> Unit,
-    isVisible: Boolean = true
+    isVisible: Boolean = true,
+    /** Optional playbar-mod slot shown between the song info and the buttons. */
+    decoration: (@Composable () -> Unit)? = null,
 ) {
     val context = LocalContext.current
     val haptics = rememberYumaHaptics()
@@ -186,6 +190,11 @@ internal fun MiniPlayerContentInternal(
                 maxLines = 1,
                 isVisible = isVisible
             )
+        }
+
+        if (decoration != null) {
+            decoration()
+            Spacer(Modifier.width(8.dp))
         }
 
         MiniPlayerButtons(

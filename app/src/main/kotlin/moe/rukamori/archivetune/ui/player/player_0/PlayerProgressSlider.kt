@@ -4,6 +4,18 @@
 
 package moe.rukamori.archivetune.ui.player.player_0
 
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.layout.size
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.unit.IntOffset
+import kotlin.math.roundToInt
+import moe.rukamori.archivetune.mods.LocalActiveModStyle
+import moe.rukamori.archivetune.mods.ModImage
+import moe.rukamori.archivetune.ui.mods.ModColors
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.animateDpAsState
@@ -87,7 +99,13 @@ internal fun PlayerProgressSlider(
     modifier: Modifier = Modifier,
     enabled: Boolean = true,
 ) {
-    val sliderStyle by rememberEnumPreference(SliderStyleKey, defaultValue = SliderStyle.Stardust)
+    val userSliderStyle by rememberEnumPreference(SliderStyleKey, defaultValue = SliderStyle.Stardust)
+    // A playbar mod may pick the slider style, progress colour and thickness, and add a GIF thumb.
+    val modPlaybar = LocalActiveModStyle.current?.playbar
+    val sliderStyle = modPlaybar?.sliderStyle?.let { name -> SliderStyle.entries.firstOrNull { it.name == name } } ?: userSliderStyle
+    val sliderAccent = ModColors.parse(modPlaybar?.progressColor) ?: accentColor
+    val hasModProgressColor = ModColors.parse(modPlaybar?.progressColor) != null
+    val thicknessScale = modPlaybar?.thickness ?: 1f
     val isStardust = sliderStyle == SliderStyle.Stardust
     val disableAnimations = LocalDisableAnimations.current
 
@@ -96,11 +114,11 @@ internal fun PlayerProgressSlider(
     val isInteracting = isPressed || isDragged
 
     val trackHeight by animateDpAsState(
-        targetValue = if (isStardust) {
+        targetValue = (if (isStardust) {
             if (isInteracting) 15.dp else 10.dp
         } else {
             if (isInteracting) 7.dp else 4.dp
-        },
+        }) * thicknessScale,
         animationSpec = tween(durationMillis = 250),
         label = "PlayerProgressSliderTrackHeight",
     )
@@ -163,192 +181,217 @@ internal fun PlayerProgressSlider(
         0f
     }
 
-    Canvas(
+    var sliderWidthPx by remember { mutableIntStateOf(0) }
+    Box(
         modifier = modifier
             .fillMaxWidth()
             .height(PlayerSeekBarDefaults.TouchTargetHeight)
-            .semantics {
-                progressBarRangeInfo = ProgressBarRangeInfo(currentFraction, 0f..1f)
-            }
-            .then(
-                if (enabled) {
-                    Modifier
-                        .pointerInput(Unit) {
-                            detectTapGestures(
-                                onPress = {
-                                    isPressed = true
-                                    val released = tryAwaitRelease()
-                                    isPressed = false
-                                    if (released) {
-                                        currentOnValueChangeFinished()
-                                    }
-                                },
-                                onTap = { offset ->
-                                    currentOnValueChangeStarted()
-                                    val range = currentValueRange
-                                    val span = range.endInclusive - range.start
-                                    val fraction = if (size.width > 0) (offset.x / size.width.toFloat()).coerceIn(0f, 1f) else 0f
-                                    val newValue = if (span > 0f) (range.start + fraction * span).coerceIn(range) else range.start
-                                    currentOnValueChange(newValue)
-                                    currentOnValueChangeFinished()
-                                },
-                            )
-                        }
-                        .pointerInput(Unit) {
-                            detectHorizontalDragGestures(
-                                onDragStart = { offset ->
-                                    isPressed = false
-                                    isDragged = true
-                                    currentOnValueChangeStarted()
-                                    val range = currentValueRange
-                                    val span = range.endInclusive - range.start
-                                    val fraction = if (size.width > 0) (offset.x / size.width.toFloat()).coerceIn(0f, 1f) else 0f
-                                    val newValue = if (span > 0f) (range.start + fraction * span).coerceIn(range) else range.start
-                                    currentOnValueChange(newValue)
-                                },
-                                onHorizontalDrag = { change, _ ->
-                                    change.consume()
-                                    val range = currentValueRange
-                                    val span = range.endInclusive - range.start
-                                    val fraction = if (size.width > 0) (change.position.x / size.width.toFloat()).coerceIn(0f, 1f) else 0f
-                                    val newValue = if (span > 0f) (range.start + fraction * span).coerceIn(range) else range.start
-                                    currentOnValueChange(newValue)
-                                },
-                                onDragEnd = {
-                                    isDragged = false
-                                    currentOnValueChangeFinished()
-                                },
-                                onDragCancel = {
-                                    isDragged = false
-                                    currentOnValueChangeFinished()
-                                },
-                            )
-                        }
-                } else Modifier
-            ),
+            .onSizeChanged { sliderWidthPx = it.width },
+        contentAlignment = Alignment.CenterStart,
     ) {
-        val trackHeightPx = trackHeight.toPx()
-        val top = (size.height - trackHeightPx) / 2f
+        Canvas(
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(PlayerSeekBarDefaults.TouchTargetHeight)
+                .semantics {
+                    progressBarRangeInfo = ProgressBarRangeInfo(currentFraction, 0f..1f)
+                }
+                .then(
+                    if (enabled) {
+                        Modifier
+                            .pointerInput(Unit) {
+                                detectTapGestures(
+                                    onPress = {
+                                        isPressed = true
+                                        val released = tryAwaitRelease()
+                                        isPressed = false
+                                        if (released) {
+                                            currentOnValueChangeFinished()
+                                        }
+                                    },
+                                    onTap = { offset ->
+                                        currentOnValueChangeStarted()
+                                        val range = currentValueRange
+                                        val span = range.endInclusive - range.start
+                                        val fraction = if (size.width > 0) (offset.x / size.width.toFloat()).coerceIn(0f, 1f) else 0f
+                                        val newValue = if (span > 0f) (range.start + fraction * span).coerceIn(range) else range.start
+                                        currentOnValueChange(newValue)
+                                        currentOnValueChangeFinished()
+                                    },
+                                )
+                            }
+                            .pointerInput(Unit) {
+                                detectHorizontalDragGestures(
+                                    onDragStart = { offset ->
+                                        isPressed = false
+                                        isDragged = true
+                                        currentOnValueChangeStarted()
+                                        val range = currentValueRange
+                                        val span = range.endInclusive - range.start
+                                        val fraction = if (size.width > 0) (offset.x / size.width.toFloat()).coerceIn(0f, 1f) else 0f
+                                        val newValue = if (span > 0f) (range.start + fraction * span).coerceIn(range) else range.start
+                                        currentOnValueChange(newValue)
+                                    },
+                                    onHorizontalDrag = { change, _ ->
+                                        change.consume()
+                                        val range = currentValueRange
+                                        val span = range.endInclusive - range.start
+                                        val fraction = if (size.width > 0) (change.position.x / size.width.toFloat()).coerceIn(0f, 1f) else 0f
+                                        val newValue = if (span > 0f) (range.start + fraction * span).coerceIn(range) else range.start
+                                        currentOnValueChange(newValue)
+                                    },
+                                    onDragEnd = {
+                                        isDragged = false
+                                        currentOnValueChangeFinished()
+                                    },
+                                    onDragCancel = {
+                                        isDragged = false
+                                        currentOnValueChangeFinished()
+                                    },
+                                )
+                            }
+                    } else Modifier
+                ),
+        ) {
+            val trackHeightPx = trackHeight.toPx()
+            val top = (size.height - trackHeightPx) / 2f
 
-        drawRoundRect(
-            color = Color.White.copy(alpha = 0.2f),
-            topLeft = Offset(0f, top),
-            size = Size(size.width, trackHeightPx),
-            cornerRadius = CornerRadius(trackHeightPx / 2f, trackHeightPx / 2f),
-        )
-
-        val animatedMarkerStart = markerStartAnimatable.value
-        if (animatedMarkerStart < 0.999f) {
-            val startX = size.width * animatedMarkerStart
             drawRoundRect(
-                color = accentColor.copy(alpha = 0.45f),
-                topLeft = Offset(startX, top),
-                size = Size(size.width - startX, trackHeightPx),
+                color = Color.White.copy(alpha = 0.2f),
+                topLeft = Offset(0f, top),
+                size = Size(size.width, trackHeightPx),
                 cornerRadius = CornerRadius(trackHeightPx / 2f, trackHeightPx / 2f),
             )
-        }
 
-        val fraction = progressFractionProvider()
-        val fillWidth = size.width * fraction
-        val cornerRadius = CornerRadius(trackHeightPx / 2f, trackHeightPx / 2f)
-
-        if (isStardust) {
-            @Suppress("UNUSED_EXPRESSION")
-            particleFrame
-
-            val activeWidth = size.width.coerceAtLeast(1f)
-            val activeBrush =
-                if (stardustCache.activeBrush != null &&
-                    stardustCache.cachedWidth == activeWidth &&
-                    stardustCache.cachedAccent == accentColor
-                ) {
-                    stardustCache.activeBrush!!
-                } else {
-                    Brush.horizontalGradient(
-                        colorStops = arrayOf(
-                            0f to lerp(Color.Black, accentColor, 0.45f),
-                            0.60f to accentColor,
-                            1f to lerp(accentColor, Color.White, 0.28f),
-                        ),
-                        startX = 0f,
-                        endX = activeWidth,
-                    ).also {
-                        stardustCache.cachedWidth = activeWidth
-                        stardustCache.cachedAccent = accentColor
-                        stardustCache.activeBrush = it
-                    }
-                }
-
-            val glowRadius = trackHeightPx * 0.65f
-            val glowBrush =
-                if (stardustCache.glowBrush != null && stardustCache.cachedGlowRadius == glowRadius) {
-                    stardustCache.glowBrush!!
-                } else {
-                    Brush.radialGradient(
-                        colors = stardustGlowColors,
-                        center = Offset.Zero,
-                        radius = glowRadius,
-                    ).also {
-                        stardustCache.cachedGlowRadius = glowRadius
-                        stardustCache.glowBrush = it
-                    }
-                }
-
-            if (stardustCache.cachedClipHeight != trackHeightPx || stardustCache.cachedClipWidth != size.width) {
-                stardustCache.cachedClipHeight = trackHeightPx
-                stardustCache.cachedClipWidth = size.width
-                stardustCache.capsulePath.reset()
-                stardustCache.capsulePath.addRoundRect(
-                    RoundRect(0f, top, size.width, top + trackHeightPx, cornerRadius),
+            val animatedMarkerStart = markerStartAnimatable.value
+            if (animatedMarkerStart < 0.999f) {
+                val startX = size.width * animatedMarkerStart
+                drawRoundRect(
+                    color = sliderAccent.copy(alpha = 0.45f),
+                    topLeft = Offset(startX, top),
+                    size = Size(size.width - startX, trackHeightPx),
+                    cornerRadius = CornerRadius(trackHeightPx / 2f, trackHeightPx / 2f),
                 )
             }
 
-            clipPath(stardustCache.capsulePath) {
-                if (fillWidth > 0.5f) {
-                    drawRoundRect(
-                        brush = activeBrush,
-                        topLeft = Offset(0f, top),
-                        size = Size(fillWidth, trackHeightPx),
-                        cornerRadius = cornerRadius,
-                    )
-                    val baseParticleRadius = 1.4.dp.toPx()
-                    val particleReveal = ((fraction - 0.04f) / 0.25f).coerceIn(0f, 1f)
-                    if (particleReveal > 0f) {
-                        clipRect(left = 0f, top = top, right = fillWidth, bottom = top + trackHeightPx) {
-                            for (i in particles.indices) {
-                                val p = particles[i]
-                                drawCircle(
-                                    color = Color.White,
-                                    radius = baseParticleRadius * p.radiusScale,
-                                    center = Offset(p.normX * fillWidth, top + p.normY * trackHeightPx),
-                                    alpha = p.alpha * 0.85f * particleReveal,
-                                )
-                            }
+            val fraction = progressFractionProvider()
+            val fillWidth = size.width * fraction
+            val cornerRadius = CornerRadius(trackHeightPx / 2f, trackHeightPx / 2f)
+
+            if (isStardust) {
+                @Suppress("UNUSED_EXPRESSION")
+                particleFrame
+
+                val activeWidth = size.width.coerceAtLeast(1f)
+                val activeBrush =
+                    if (stardustCache.activeBrush != null &&
+                        stardustCache.cachedWidth == activeWidth &&
+                        stardustCache.cachedAccent == sliderAccent
+                    ) {
+                        stardustCache.activeBrush!!
+                    } else {
+                        Brush.horizontalGradient(
+                            colorStops = arrayOf(
+                                0f to lerp(Color.Black, sliderAccent, 0.45f),
+                                0.60f to sliderAccent,
+                                1f to lerp(sliderAccent, Color.White, 0.28f),
+                            ),
+                            startX = 0f,
+                            endX = activeWidth,
+                        ).also {
+                            stardustCache.cachedWidth = activeWidth
+                            stardustCache.cachedAccent = sliderAccent
+                            stardustCache.activeBrush = it
                         }
                     }
-                    val tipX = (fillWidth.coerceIn(0f, size.width) - trackHeightPx * 0.25f).coerceAtLeast(0f)
-                    val centerY = size.height / 2f
-                    translate(left = tipX, top = centerY) {
-                        drawCircle(
-                            brush = glowBrush,
+
+                val glowRadius = trackHeightPx * 0.65f
+                val glowBrush =
+                    if (stardustCache.glowBrush != null && stardustCache.cachedGlowRadius == glowRadius) {
+                        stardustCache.glowBrush!!
+                    } else {
+                        Brush.radialGradient(
+                            colors = stardustGlowColors,
+                            center = Offset.Zero,
                             radius = glowRadius,
-                            center = Offset.Zero,
+                        ).also {
+                            stardustCache.cachedGlowRadius = glowRadius
+                            stardustCache.glowBrush = it
+                        }
+                    }
+
+                if (stardustCache.cachedClipHeight != trackHeightPx || stardustCache.cachedClipWidth != size.width) {
+                    stardustCache.cachedClipHeight = trackHeightPx
+                    stardustCache.cachedClipWidth = size.width
+                    stardustCache.capsulePath.reset()
+                    stardustCache.capsulePath.addRoundRect(
+                        RoundRect(0f, top, size.width, top + trackHeightPx, cornerRadius),
+                    )
+                }
+
+                clipPath(stardustCache.capsulePath) {
+                    if (fillWidth > 0.5f) {
+                        drawRoundRect(
+                            brush = activeBrush,
+                            topLeft = Offset(0f, top),
+                            size = Size(fillWidth, trackHeightPx),
+                            cornerRadius = cornerRadius,
                         )
-                        drawCircle(
-                            color = Color.White,
-                            radius = trackHeightPx * 0.28f,
-                            center = Offset.Zero,
-                        )
+                        val baseParticleRadius = 1.4.dp.toPx()
+                        val particleReveal = ((fraction - 0.04f) / 0.25f).coerceIn(0f, 1f)
+                        if (particleReveal > 0f) {
+                            clipRect(left = 0f, top = top, right = fillWidth, bottom = top + trackHeightPx) {
+                                for (i in particles.indices) {
+                                    val p = particles[i]
+                                    drawCircle(
+                                        color = Color.White,
+                                        radius = baseParticleRadius * p.radiusScale,
+                                        center = Offset(p.normX * fillWidth, top + p.normY * trackHeightPx),
+                                        alpha = p.alpha * 0.85f * particleReveal,
+                                    )
+                                }
+                            }
+                        }
+                        val tipX = (fillWidth.coerceIn(0f, size.width) - trackHeightPx * 0.25f).coerceAtLeast(0f)
+                        val centerY = size.height / 2f
+                        translate(left = tipX, top = centerY) {
+                            drawCircle(
+                                brush = glowBrush,
+                                radius = glowRadius,
+                                center = Offset.Zero,
+                            )
+                            drawCircle(
+                                color = Color.White,
+                                radius = trackHeightPx * 0.28f,
+                                center = Offset.Zero,
+                            )
+                        }
                     }
                 }
+            } else {
+                drawRoundRect(
+                    color = if (isInteracting || hasModProgressColor) sliderAccent else Color.White,
+                    topLeft = Offset(0f, top),
+                    size = Size(fillWidth, trackHeightPx),
+                    cornerRadius = cornerRadius,
+                )
             }
-        } else {
-            drawRoundRect(
-                color = if (isInteracting) accentColor else Color.White,
-                topLeft = Offset(0f, top),
-                size = Size(fillWidth, trackHeightPx),
-                cornerRadius = cornerRadius,
+        }
+        modPlaybar?.thumbGif?.let { thumbRef ->
+            // GIF thumb follows progress via a placement offset: moving it never re-measures anything.
+            ModImage(
+                ref = thumbRef,
+                contentScale = ContentScale.Fit,
+                modifier = Modifier
+                    .size(ModThumbSize)
+                    .offset {
+                        val thumbPx = ModThumbSize.roundToPx()
+                        val x = (progressFractionProvider().coerceIn(0f, 1f) * (sliderWidthPx - thumbPx)).roundToInt()
+                        IntOffset(x.coerceAtLeast(0), 0)
+                    },
             )
         }
     }
 }
+
+private val ModThumbSize = 28.dp

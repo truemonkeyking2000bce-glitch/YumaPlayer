@@ -4,6 +4,8 @@
 
 package moe.rukamori.archivetune.ui.scaffold
 
+import moe.rukamori.archivetune.mods.LocalActiveModStyle
+import moe.rukamori.archivetune.mods.rememberActiveModStyle
 import android.content.Intent
 import android.net.Uri
 import androidx.activity.ComponentActivity
@@ -128,6 +130,7 @@ fun ScaffoldShell(
         }
 
         val scaffoldHazeState = rememberScaffoldHazeState(blurNavBar = appState.blurNavBar)
+        val activeModStyle = rememberActiveModStyle()
 
         CompositionLocalProvider(
             LocalYumaHaptics provides appState.yumaHaptics,
@@ -148,6 +151,7 @@ fun ScaffoldShell(
             LocalGlobalVisibility provides isHomeScreenVisible,
             LocalPlayerIsExpanded provides appState.playerBottomSheetState.isExpanded,
             LocalAppContentObscured provides isAppContentObscuredState,
+            LocalActiveModStyle provides activeModStyle,
         ) {
             ScreenBackground(
                 isVisible = LocalGlobalVisibility.current && contentVisible && !LocalAppContentObscured.current.value,

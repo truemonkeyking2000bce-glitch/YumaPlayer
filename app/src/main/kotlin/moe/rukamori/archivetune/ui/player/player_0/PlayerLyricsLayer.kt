@@ -6,6 +6,9 @@
 
 package moe.rukamori.archivetune.ui.player.player_0
 
+import androidx.compose.ui.graphics.graphicsLayer
+import moe.rukamori.archivetune.mods.LocalActiveModStyle
+import moe.rukamori.archivetune.mods.ModBackground
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.lazy.rememberLazyListState
@@ -101,6 +104,18 @@ internal fun PlayerLyricsLayer(
                     }
                 )
         ) {
+            // A lyrics mod background sits behind the lyrics and is only composed while the lyrics sheet
+            // is showing, so its image/GIF is never decoded off-screen.
+            val modLyricsBackground = LocalActiveModStyle.current?.lyrics?.background
+            val isLyricsShowing by remember { derivedStateOf { lyricsFractionProvider() > 0.02f } }
+            if (modLyricsBackground != null && !modLyricsBackground.isNone && isLyricsShowing) {
+                ModBackground(
+                    spec = modLyricsBackground,
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .graphicsLayer { alpha = lyricsFractionProvider().coerceIn(0f, 1f) },
+                )
+            }
             CompositionLocalProvider(LocalYumaLyricsScrollState provides yumaScrollState) {
                 LyricsColumn(
                     state = state,

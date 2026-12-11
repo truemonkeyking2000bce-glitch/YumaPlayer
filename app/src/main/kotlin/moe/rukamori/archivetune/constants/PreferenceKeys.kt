@@ -1006,3 +1006,11 @@ enum class RecommendationBubbleMode {
     INLINE,
     OFF,
 }
+
+// ---- Lyrics & playbar mods ----
+
+/** JSON of the active [moe.rukamori.archivetune.ui.mods.ModStyle]; empty = mods off. */
+val ActiveModStyleKey = stringPreferencesKey("activeModStyle")
+
+/** JSON list of the user's saved style presets. */
+val ModStylePresetsKey = stringPreferencesKey("modStylePresets")
