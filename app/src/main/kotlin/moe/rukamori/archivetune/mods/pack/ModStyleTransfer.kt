@@ -8,13 +8,13 @@ import moe.rukamori.archivetune.mods.ModError
 import moe.rukamori.archivetune.mods.ModException
 import android.content.Context
 import android.net.Uri
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.withContext
 import kotlinx.serialization.builtins.ListSerializer
 import kotlinx.serialization.json.Json
 import moe.rukamori.archivetune.mods.ModAssetImporter
 import moe.rukamori.archivetune.mods.ModAssetKind
+import kotlinx.serialization.SerializationException
 import moe.rukamori.archivetune.mods.ModFiles
+import moe.rukamori.archivetune.mods.runModIo
 import moe.rukamori.archivetune.ui.mods.BackgroundSpec
 import moe.rukamori.archivetune.ui.mods.BackgroundType
 import moe.rukamori.archivetune.ui.mods.FontSource
@@ -38,8 +38,8 @@ object ModStyleTransfer {
         style: ModStyle,
         target: Uri,
     ): Result<Unit> =
-        withContext(Dispatchers.IO) {
-            runCatching {
+        runModIo(ModError.CANNOT_WRITE) {
+            run {
                 val assets = LinkedHashMap<String, ByteArray>()
                 val packNames = HashMap<String, String>()
                 for (ref in style.assetRefs()) {
@@ -62,8 +62,8 @@ object ModStyleTransfer {
         context: Context,
         source: Uri,
     ): Result<ImportedStyle> =
-        withContext(Dispatchers.IO) {
-            runCatching {
+        runModIo(ModError.CANNOT_READ) {
+            run {
                 val input = context.contentResolver.openInputStream(source) ?: throw ModException(ModError.CANNOT_READ)
                 val pack = input.use { ModPackCodec.read(it) }
                 val kinds = assetKinds(pack.style)
@@ -103,8 +103,14 @@ object ModStylePresets {
         if (raw.isNullOrBlank()) {
             emptyList()
         } else {
-            runCatching { json.decodeFromString(serializer, raw) }
-                .getOrDefault(emptyList())
+            // Damaged preset data falls back to "no presets" rather than breaking the studio.
+            try {
+                json.decodeFromString(serializer, raw)
+            } catch (_: SerializationException) {
+                emptyList()
+            } catch (_: IllegalArgumentException) {
+                emptyList()
+            }
                 .map { it.sanitized() }
                 .take(MAX_PRESETS)
         }

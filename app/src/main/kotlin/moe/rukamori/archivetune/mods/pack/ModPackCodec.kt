@@ -7,6 +7,7 @@ package moe.rukamori.archivetune.mods.pack
 import moe.rukamori.archivetune.mods.ModError
 import moe.rukamori.archivetune.mods.ModException
 import kotlinx.serialization.Serializable
+import kotlinx.serialization.SerializationException
 import kotlinx.serialization.json.Json
 import moe.rukamori.archivetune.mods.ModAssetValidation
 import moe.rukamori.archivetune.ui.mods.ModAssetRef
@@ -121,8 +122,7 @@ object ModPackCodec {
                 if (total > MAX_TOTAL_BYTES) throw ModException(ModError.PACK_TOO_LARGE)
 
                 when (name) {
-                    MANIFEST -> manifest = runCatching { json.decodeFromString(ModManifest.serializer(), bytes.decodeToString()) }.getOrNull()
-                        ?: throw ModException(ModError.PACK_BAD_MANIFEST)
+                    MANIFEST -> manifest = decodeManifest(bytes)
                     STYLE -> style = ModStyle.fromJsonOrNull(bytes.decodeToString()) ?: throw ModException(ModError.PACK_BAD_STYLE)
                     SCRIPT -> script = bytes.decodeToString()
                     else -> assets[name] = bytes
@@ -144,6 +144,15 @@ object ModPackCodec {
             script = script,
         )
     }
+
+    private fun decodeManifest(bytes: ByteArray): ModManifest =
+        try {
+            json.decodeFromString(ModManifest.serializer(), bytes.decodeToString())
+        } catch (_: SerializationException) {
+            throw ModException(ModError.PACK_BAD_MANIFEST)
+        } catch (_: IllegalArgumentException) {
+            throw ModException(ModError.PACK_BAD_MANIFEST)
+        }
 
     /** Writes a pack. [assets] keys must be `assets/<file>` names referenced by [style]. */
     fun write(
