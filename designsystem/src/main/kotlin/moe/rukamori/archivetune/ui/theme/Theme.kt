@@ -137,8 +137,13 @@ fun ArchiveTuneTheme(
         }
 
     val motionScheme =
-        remember(disableAnimations) {
-            if (disableAnimations) DisabledMotionScheme else MotionScheme.expressive()
+        remember(disableAnimations, animationIntensity) {
+            when {
+                disableAnimations || animationIntensity == AnimationIntensity.OFF -> DisabledMotionScheme
+                // "Subtle" keeps motion but drops the expressive overshoot/bounce.
+                animationIntensity == AnimationIntensity.SUBTLE -> MotionScheme.standard()
+                else -> MotionScheme.expressive()
+            }
         }
 
     val appColorScheme =

@@ -127,7 +127,7 @@ class ScrollRevealState internal constructor(initiallyRevealed: Collection<Strin
 
     companion object {
         internal const val BURST_WINDOW_NANOS = 120_000_000L
-        internal const val MAX_REMEMBERED_KEYS = 600
+        internal const val MAX_REMEMBERED_KEYS = 300
         internal const val FAST_FLING_VELOCITY_PX = 9_000f
 
         fun create(initiallyRevealed: Collection<String> = emptyList()): ScrollRevealState =
