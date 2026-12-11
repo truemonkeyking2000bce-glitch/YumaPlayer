@@ -14,6 +14,7 @@ import androidx.core.os.bundleOf
 import androidx.media3.common.MediaItem
 import androidx.media3.common.PlaybackException
 import androidx.media3.common.PlaybackParameters
+import android.os.SystemClock
 import androidx.media3.common.Player
 import androidx.media3.common.Player.COMMAND_SEEK_IN_CURRENT_MEDIA_ITEM
 import androidx.media3.common.Player.COMMAND_SEEK_TO_NEXT_MEDIA_ITEM
@@ -247,15 +248,47 @@ class PlayerConnection(
         service.toggleLike()
     }
 
+    @Volatile
+    private var pendingSkipDeadlineMs = 0L
+
     fun seekToNext() {
         val state = service.togetherSessionState.value as? moe.rukamori.archivetune.together.TogetherSessionState.Joined
         if (state?.role is moe.rukamori.archivetune.together.TogetherRole.Guest) {
             service.requestTogetherControl(moe.rukamori.archivetune.together.ControlAction.SkipNext)
             return
         }
+        // A radio/playlist queue starts with only the tapped song and loads the rest (and later pages)
+        // asynchronously. Pressing skip in that window used to be silently ignored by Media3, because
+        // there was no next item yet. Remember the request, ask for more items, and skip once they land.
+        if (!player.hasNextMediaItem() && !player.isCurrentMediaItemLive && queueMayGrow()) {
+            pendingSkipDeadlineMs = SystemClock.elapsedRealtime() + PENDING_SKIP_WINDOW_MS
+            service.requestQueuePagination()
+            return
+        }
+        performSkipNext()
+    }
+
+    private fun performSkipNext() {
+        pendingSkipDeadlineMs = 0L
         player.seekToNext()
         player.prepare()
         player.playWhenReady = true
+    }
+
+    private fun queueMayGrow(): Boolean {
+        val queue = service.currentQueue
+        return service.isInitializingQueue || queue.hasNextPage() || queue.hasPendingContextItems
+    }
+
+    /** Runs a skip that was requested before the queue had a next item, if it is still wanted. */
+    private fun consumePendingSkip() {
+        val deadline = pendingSkipDeadlineMs
+        if (deadline == 0L) return
+        if (SystemClock.elapsedRealtime() > deadline) {
+            pendingSkipDeadlineMs = 0L
+            return
+        }
+        if (player.hasNextMediaItem()) performSkipNext()
     }
 
     fun forceSkipPrevious() {
@@ -314,6 +347,11 @@ class PlayerConnection(
         currentMediaItemIndex.value = player.currentMediaItemIndex
         currentWindowIndex.value = player.getCurrentQueueIndex()
         updateCanSkipPreviousAndNext()
+        // The song already changed (it ended, or the user picked another one): drop a pending skip so we
+        // never skip twice. A playlist swap (initial queue load) keeps it.
+        if (reason == Player.MEDIA_ITEM_TRANSITION_REASON_AUTO || reason == Player.MEDIA_ITEM_TRANSITION_REASON_SEEK) {
+            pendingSkipDeadlineMs = 0L
+        }
     }
 
     override fun onTimelineChanged(
@@ -326,6 +364,7 @@ class PlayerConnection(
         currentMediaItemIndex.value = player.currentMediaItemIndex
         currentWindowIndex.value = player.getCurrentQueueIndex()
         updateCanSkipPreviousAndNext()
+        consumePendingSkip()
     }
 
     override fun onShuffleModeEnabledChanged(enabled: Boolean) {
@@ -508,3 +547,6 @@ class PlayerConnection(
         controllerFuture?.let(MediaController::releaseFuture)
     }
 }
+
+/** How long a skip pressed while the queue is still loading stays valid. */
+private const val PENDING_SKIP_WINDOW_MS = 10_000L
