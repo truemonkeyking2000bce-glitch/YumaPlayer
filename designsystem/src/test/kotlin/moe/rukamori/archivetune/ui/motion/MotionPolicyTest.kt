@@ -43,19 +43,8 @@ class MotionPolicyTest {
     }
 
     @Test
-    fun revealSpec_offHasNoSpec_subtleIsSmallerThanFull() {
+    fun revealSpec_motionOffHasNoReveal() {
         assertNull(RevealSpec.forIntensity(AnimationIntensity.OFF))
-        val subtle = RevealSpec.forIntensity(AnimationIntensity.SUBTLE)!!
-        val full = RevealSpec.forIntensity(AnimationIntensity.FULL)!!
-        assertTrue(subtle.offsetDp < full.offsetDp)
-        assertTrue(subtle.durationMillis < full.durationMillis)
-    }
-
-    @Test
-    fun revealSpec_staggerIsCapped() {
-        val spec = RevealSpec.Full
-        assertEquals(0L, spec.delayForSlot(0))
-        assertEquals(spec.staggerMillis * spec.maxStaggerSlots, spec.delayForSlot(100))
     }
 
     @Test

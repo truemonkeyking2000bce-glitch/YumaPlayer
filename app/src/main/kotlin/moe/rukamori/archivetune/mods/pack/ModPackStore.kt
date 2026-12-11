@@ -11,6 +11,8 @@ import moe.rukamori.archivetune.mods.ModException
 import moe.rukamori.archivetune.mods.ModAssetValidation
 import moe.rukamori.archivetune.ui.mods.ModStyle
 import java.io.File
+import java.io.IOException
+import kotlinx.serialization.SerializationException
 import java.io.InputStream
 import java.io.OutputStream
 import java.util.UUID
@@ -138,8 +140,9 @@ class ModPackStore(
             ?.takeIf { it.isFile && it.length() <= ModPackCodec.MAX_SCRIPT_BYTES }
             ?.readText()
 
+    /** A damaged or half-written pack folder reads as "not installed" so the list never breaks. */
     private fun load(dir: File): InstalledModPack? =
-        runCatching {
+        try {
             val manifestFile = File(dir, ModPackCodec.MANIFEST)
             val styleFile = File(dir, ModPackCodec.STYLE)
             if (manifestFile.length() > ModPackCodec.MAX_JSON_BYTES || styleFile.length() > ModPackCodec.MAX_JSON_BYTES) return null
@@ -151,7 +154,13 @@ class ModPackStore(
                 style = style,
                 sizeBytes = dir.walkTopDown().filter { it.isFile }.sumOf { it.length() },
             )
-        }.getOrNull()
+        } catch (_: IOException) {
+            null
+        } catch (_: SerializationException) {
+            null
+        } catch (_: IllegalArgumentException) {
+            null
+        }
 
     /** The folder for [id], only if the id is valid and stays directly inside [packsDir]. */
     private fun packDir(id: String): File? {

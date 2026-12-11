@@ -6,6 +6,10 @@
 
 package moe.rukamori.archivetune.playback
 
+import android.os.Handler
+import android.os.Looper
+import android.widget.Toast
+import moe.rukamori.archivetune.R
 import moe.rukamori.archivetune.playback.together.requestTogetherControl
 
 import android.content.Context
@@ -262,6 +266,8 @@ class PlayerConnection(
         // there was no next item yet. Remember the request, ask for more items, and skip once they land.
         if (!player.hasNextMediaItem() && !player.isCurrentMediaItemLive && queueMayGrow()) {
             pendingSkipDeadlineMs = SystemClock.elapsedRealtime() + PENDING_SKIP_WINDOW_MS
+            pendingSkipHandler.removeCallbacks(pendingSkipExpiry)
+            pendingSkipHandler.postDelayed(pendingSkipExpiry, PENDING_SKIP_WINDOW_MS)
             service.requestQueuePagination()
             return
         }
@@ -269,7 +275,7 @@ class PlayerConnection(
     }
 
     private fun performSkipNext() {
-        pendingSkipDeadlineMs = 0L
+        clearPendingSkip()
         player.seekToNext()
         player.prepare()
         player.playWhenReady = true
@@ -285,10 +291,25 @@ class PlayerConnection(
         val deadline = pendingSkipDeadlineMs
         if (deadline == 0L) return
         if (SystemClock.elapsedRealtime() > deadline) {
-            pendingSkipDeadlineMs = 0L
+            expirePendingSkip()
             return
         }
         if (player.hasNextMediaItem()) performSkipNext()
+    }
+
+    private val pendingSkipHandler = Handler(Looper.getMainLooper())
+    private val pendingSkipExpiry = Runnable { expirePendingSkip() }
+
+    /** No next song arrived in time: drop the request and say so, instead of ignoring the tap. */
+    private fun expirePendingSkip() {
+        if (pendingSkipDeadlineMs == 0L) return
+        clearPendingSkip()
+        Toast.makeText(service, service.getString(R.string.skip_next_not_ready), Toast.LENGTH_SHORT).show()
+    }
+
+    private fun clearPendingSkip() {
+        pendingSkipDeadlineMs = 0L
+        pendingSkipHandler.removeCallbacks(pendingSkipExpiry)
     }
 
     fun forceSkipPrevious() {
@@ -350,7 +371,7 @@ class PlayerConnection(
         // The song already changed (it ended, or the user picked another one): drop a pending skip so we
         // never skip twice. A playlist swap (initial queue load) keeps it.
         if (reason == Player.MEDIA_ITEM_TRANSITION_REASON_AUTO || reason == Player.MEDIA_ITEM_TRANSITION_REASON_SEEK) {
-            pendingSkipDeadlineMs = 0L
+            clearPendingSkip()
         }
     }
 
@@ -543,6 +564,7 @@ class PlayerConnection(
     }
 
     fun dispose() {
+        clearPendingSkip()
         player.removeListener(this)
         controllerFuture?.let(MediaController::releaseFuture)
     }

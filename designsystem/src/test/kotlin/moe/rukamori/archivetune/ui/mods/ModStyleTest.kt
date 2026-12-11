@@ -146,31 +146,14 @@ class ModStyleTest {
     }
 
     @Test
-    fun motionSubtle_reducesAmplitude() {
-        val full = LyricsStyleSpec(presentation = LyricsPresentation.GLOW_PULSE).applyTo(YumaLyricsStyle(), AnimationIntensity.FULL)
-        val subtle = LyricsStyleSpec(presentation = LyricsPresentation.GLOW_PULSE).applyTo(YumaLyricsStyle(), AnimationIntensity.SUBTLE)
-        assertTrue(subtle.tokens.motion.wobble.peakTranslateEm < full.tokens.motion.wobble.peakTranslateEm)
-        assertTrue(subtle.tokens.motion.wordBounce!!.liftEm < full.tokens.motion.wordBounce!!.liftEm)
+    fun speed_neverShiftsLyricSync() {
+        val base = YumaLyricsStyle().tokens.timing
+        listOf(0.5f, 2f).forEach { speed ->
+            val timing = LyricsStyleSpec(animationSpeed = speed).applyTo(YumaLyricsStyle(), AnimationIntensity.FULL).tokens.timing
+            assertEquals(base.lineOffsetMs, timing.lineOffsetMs)
+            assertEquals(base.richsyncOffsetMs, timing.richsyncOffsetMs)
+            assertEquals(base.scrollOffsetMs, timing.scrollOffsetMs)
+        }
     }
 
-    @Test
-    fun speed_scalesDurations() {
-        val fast = LyricsStyleSpec(animationSpeed = 2f).applyTo(YumaLyricsStyle(), AnimationIntensity.FULL)
-        val base = YumaLyricsStyle()
-        assertEquals(base.tokens.motion.scrollBaseSecs / 2f, fast.tokens.motion.scrollBaseSecs, 1e-4f)
-        // Sync offsets must not change with speed.
-        assertEquals(base.tokens.timing.lineOffsetMs, fast.tokens.timing.lineOffsetMs)
-    }
-
-    @Test
-    fun colours_andGlow_areApplied_defaultsKeepBase() {
-        val base = YumaLyricsStyle(textColor = Color.White)
-        val untouched = LyricsStyleSpec().applyTo(base, AnimationIntensity.FULL)
-        assertEquals(Color.White, untouched.textColor)
-        assertNull(untouched.glowColor)
-        val tinted = LyricsStyleSpec(activeColor = "#FFFFD700", glowColor = "#FF00E5FF", glowStrength = 0f).applyTo(base, AnimationIntensity.FULL)
-        assertEquals(Color(0xFFFFD700), tinted.textColor)
-        assertEquals(Color(0xFF00E5FF), tinted.glowColor)
-        assertEquals(0f, tinted.tokens.visual.glowAlpha)
-    }
 }

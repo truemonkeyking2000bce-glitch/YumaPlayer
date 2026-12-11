@@ -8,8 +8,6 @@ import android.content.Context
 import android.graphics.BitmapFactory
 import android.net.Uri
 import android.provider.OpenableColumns
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.withContext
 import moe.rukamori.archivetune.ui.mods.ModAssetRef
 import java.io.File
 import java.io.InputStream
@@ -107,8 +105,8 @@ object ModAssetImporter {
         uri: Uri,
         kind: ModAssetKind,
     ): Result<String> =
-        withContext(Dispatchers.IO) {
-            runCatching {
+        runModIo(ModError.CANNOT_READ) {
+            run {
                 val declaredSize = querySize(context, uri)
                 if (declaredSize != null && declaredSize > kind.maxBytes) throw ModException(ModError.FILE_TOO_LARGE)
                 val bytes =
@@ -132,11 +130,16 @@ object ModAssetImporter {
     }
 
     private fun querySize(context: Context, uri: Uri): Long? =
-        runCatching {
+        // Advisory early check only: providers may not report a size; real limits apply while reading.
+        try {
             context.contentResolver.query(uri, arrayOf(OpenableColumns.SIZE), null, null, null)?.use { cursor ->
                 if (cursor.moveToFirst() && !cursor.isNull(0)) cursor.getLong(0) else null
             }
-        }.getOrNull()
+        } catch (_: SecurityException) {
+            null
+        } catch (_: IllegalArgumentException) {
+            null
+        }
 }
 
 /** Image dimensions read from the header only (no pixel decode). */

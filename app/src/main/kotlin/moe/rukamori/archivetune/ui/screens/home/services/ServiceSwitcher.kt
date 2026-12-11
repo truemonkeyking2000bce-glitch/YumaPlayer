@@ -4,9 +4,6 @@
 
 package moe.rukamori.archivetune.ui.screens.home.services
 
-import androidx.annotation.DrawableRes
-import androidx.annotation.StringRes
-import androidx.compose.animation.Crossfade
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.spring
 import androidx.compose.foundation.Image
@@ -17,11 +14,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.WindowInsets
-import androidx.compose.foundation.layout.add
-import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.fillMaxHeight
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
@@ -34,8 +27,6 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.CompositionLocalProvider
-import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateMapOf
@@ -65,156 +56,17 @@ import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.launch
 import moe.rukamori.archivetune.LocalAnimationsDisabled
-import moe.rukamori.archivetune.LocalPlayerAwareWindowInsets
 import moe.rukamori.archivetune.R
 import moe.rukamori.archivetune.ui.haptics.rememberYumaHaptics
 import moe.rukamori.archivetune.ui.theme.yumaClickable
 import kotlin.math.abs
 
-/** A music service the Home switcher can activate. */
-enum class MusicService(
-    @StringRes val labelRes: Int,
-    @DrawableRes val iconRes: Int,
-    /** Brand artwork is drawn untinted. */
-    val isBrandBitmap: Boolean,
-) {
-    YOUTUBE_MUSIC(R.string.service_youtube_music, R.drawable.yt_music_icon, isBrandBitmap = false),
-    SPOTIFY(R.string.service_spotify, R.drawable.spotify_icon, isBrandBitmap = true),
-    LOCAL(R.string.service_local, R.drawable.library_music, isBrandBitmap = false),
-}
-
-/** What selecting a provider in the switcher does. */
-internal enum class ServiceSelectionAction {
-    SHOW_YOUTUBE_HOME,
-    SHOW_SPOTIFY_HOME,
-    CONNECT_SPOTIFY,
-    OPEN_LOCAL,
-    NONE,
-}
-
-@Immutable
-internal data class ServiceSwitcherState(
-    val services: List<MusicService>,
-    val active: MusicService,
-    val spotifyConnected: Boolean,
-) {
-    val activeIndex: Int get() = services.indexOf(active)
-
-    /** Maps a tap or swipe onto [service] to the action it should perform. */
-    fun actionFor(service: MusicService): ServiceSelectionAction =
-        when {
-            service == active -> ServiceSelectionAction.NONE
-            service == MusicService.YOUTUBE_MUSIC -> ServiceSelectionAction.SHOW_YOUTUBE_HOME
-            service == MusicService.SPOTIFY && spotifyConnected -> ServiceSelectionAction.SHOW_SPOTIFY_HOME
-            service == MusicService.SPOTIFY -> ServiceSelectionAction.CONNECT_SPOTIFY
-            else -> ServiceSelectionAction.OPEN_LOCAL
-        }
-
-    /**
-     * The provider a horizontal swipe lands on. The highlight follows the finger, so dragging right moves
-     * toward the next provider on the right. Any drag beyond [thresholdPx] moves at least one step; a long
-     * drag lands on whichever provider is under the dragged highlight.
-     */
-    fun swipeTarget(
-        dragPx: Float,
-        thresholdPx: Float,
-        nearestIndexToDraggedHighlight: Int,
-    ): MusicService {
-        val current = activeIndex
-        if (abs(dragPx) < thresholdPx) return active
-        val step = if (dragPx > 0f) 1 else -1
-        val target =
-            if (nearestIndexToDraggedHighlight != current) {
-                nearestIndexToDraggedHighlight
-            } else {
-                current + step
-            }
-        return services[target.coerceIn(0, services.lastIndex)]
-    }
-
-    companion object {
-        /**
-         * All providers are always listed so they can be reached by swiping. Spotify reads as "Connect" until
-         * the user logs in. LOCAL is never "active" on Home: it opens the on-device library instead.
-         */
-        fun resolve(
-            spotifyConnected: Boolean,
-            useSpotifyHome: Boolean,
-        ): ServiceSwitcherState {
-            val active = if (spotifyConnected && useSpotifyHome) MusicService.SPOTIFY else MusicService.YOUTUBE_MUSIC
-            return ServiceSwitcherState(
-                services = listOf(MusicService.YOUTUBE_MUSIC, MusicService.SPOTIFY, MusicService.LOCAL),
-                active = active,
-                spotifyConnected = spotifyConnected,
-            )
-        }
-    }
-}
-
-private val SwitcherBarHeight = 52.dp
-private val SwitcherVerticalMargin = 6.dp
+internal val SwitcherBarHeight = 52.dp
+internal val SwitcherVerticalMargin = 6.dp
 private val SwipeThreshold = 36.dp
 
 /** Total vertical space the switcher reserves above the player/navigation insets. */
 val ServiceSwitcherReservedHeight = SwitcherBarHeight + SwitcherVerticalMargin * 2
-
-/**
- * Hosts a Home screen with the service switcher docked above the mini player. The content sees the extra
- * height in [LocalPlayerAwareWindowInsets], so lists pad themselves and floating UI stays above the bar.
- * Switching only changes which home feed is shown; playback is never interrupted.
- */
-@Composable
-fun ServiceSwitcherHost(
-    enabled: Boolean,
-    spotifyConnected: Boolean,
-    useSpotifyHome: Boolean,
-    onSelectHomeService: (MusicService) -> Unit,
-    onConnectSpotify: () -> Unit,
-    onOpenLocal: () -> Unit,
-    content: @Composable (showSpotifyHome: Boolean) -> Unit,
-) {
-    val showSpotifyHome = spotifyConnected && useSpotifyHome
-    val animationsDisabled = LocalAnimationsDisabled.current
-
-    if (!enabled) {
-        content(showSpotifyHome)
-        return
-    }
-
-    val baseInsets = LocalPlayerAwareWindowInsets.current
-    val contentInsets = remember(baseInsets) { baseInsets.add(WindowInsets(bottom = ServiceSwitcherReservedHeight)) }
-    val state = remember(spotifyConnected, useSpotifyHome) { ServiceSwitcherState.resolve(spotifyConnected, useSpotifyHome) }
-
-    Box(modifier = Modifier.fillMaxSize()) {
-        CompositionLocalProvider(LocalPlayerAwareWindowInsets provides contentInsets) {
-            if (animationsDisabled) {
-                content(showSpotifyHome)
-            } else {
-                // Alpha-only crossfade between the two feeds.
-                Crossfade(targetState = showSpotifyHome, label = "homeServiceCrossfade") { spotify ->
-                    content(spotify)
-                }
-            }
-        }
-
-        ServiceSwitcherBar(
-            state = state,
-            onSelect = { service ->
-                when (state.actionFor(service)) {
-                    ServiceSelectionAction.SHOW_YOUTUBE_HOME -> onSelectHomeService(MusicService.YOUTUBE_MUSIC)
-                    ServiceSelectionAction.SHOW_SPOTIFY_HOME -> onSelectHomeService(MusicService.SPOTIFY)
-                    ServiceSelectionAction.CONNECT_SPOTIFY -> onConnectSpotify()
-                    ServiceSelectionAction.OPEN_LOCAL -> onOpenLocal()
-                    ServiceSelectionAction.NONE -> Unit
-                }
-            },
-            modifier =
-                Modifier
-                    .align(Alignment.BottomCenter)
-                    .padding(bottom = baseInsets.asPaddingValues().calculateBottomPadding() + SwitcherVerticalMargin),
-        )
-    }
-}
 
 /**
  * Pressable, swipeable service bar. Tap a provider, or drag sideways: the highlight follows the finger and

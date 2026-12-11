@@ -23,11 +23,11 @@ import moe.rukamori.archivetune.constants.ActiveModStyleKey
 import moe.rukamori.archivetune.mods.ModError
 import moe.rukamori.archivetune.mods.ModException
 import moe.rukamori.archivetune.mods.ModFiles
+import moe.rukamori.archivetune.mods.runModIo
 import moe.rukamori.archivetune.mods.androidImageBounds
 import moe.rukamori.archivetune.ui.mods.ModStyle
 import moe.rukamori.archivetune.utils.dataStore
 import java.io.File
-import java.io.IOException
 import javax.inject.Inject
 import javax.inject.Singleton
 
@@ -76,11 +76,20 @@ class ModPackRepository @Inject constructor(
                 }
             }.distinctUntilChanged()
 
+    /** The style currently applied, from a pack or the studio; null when mods are off. */
+    val activeStyle: Flow<ModStyle?> =
+        context.dataStore.data
+            .catch { exception ->
+                if (exception is CancellationException) throw exception
+                emit(emptyPreferences())
+            }.map { preferences -> ModStyle.fromJsonOrNull(preferences[ActiveModStyleKey]) }
+            .distinctUntilChanged()
+
     suspend fun installedPacks(): List<InstalledModPack> = withContext(Dispatchers.IO) { store.list() }
 
     /** Installs or updates a pack from a picked file. An update to the active pack is re-applied. */
     suspend fun install(uri: Uri): Result<InstalledModPack> =
-        modResult {
+        runModIo(ModError.CANNOT_READ) {
             val size = querySize(uri)
             if (size != null && size > ModPackCodec.MAX_TOTAL_BYTES) throw ModException(ModError.PACK_TOO_LARGE)
             val input = context.contentResolver.openInputStream(uri) ?: throw ModException(ModError.CANNOT_READ)
@@ -93,27 +102,30 @@ class ModPackRepository @Inject constructor(
         id: String,
         target: Uri,
     ): Result<Unit> =
-        modResult {
+        runModIo(ModError.CANNOT_READ) {
             val output = context.contentResolver.openOutputStream(target) ?: throw ModException(ModError.CANNOT_WRITE)
             output.use { store.export(id, it) }
         }
 
     /** Deletes a pack; if it was the active one, mods are turned off. */
     suspend fun delete(id: String): Result<Unit> =
-        modResult {
+        runModIo(ModError.CANNOT_READ) {
             if (!store.delete(id)) throw ModException(ModError.PACK_NOT_INSTALLED)
             if (context.dataStore.data.first()[ActiveModPackIdKey] == id) writeActive(style = null, packId = "")
         }
 
     /** Makes the installed pack [id] the one active mod. */
     suspend fun activate(id: String): Result<Unit> =
-        modResult {
+        runModIo(ModError.CANNOT_READ) {
             val pack = store.get(id) ?: throw ModException(ModError.PACK_NOT_INSTALLED)
             writeActive(pack.style, pack.id)
         }
 
+    /** Applies a style made in the studio; it is not an installed pack, so the active-pack id is cleared. */
+    suspend fun applyCustom(style: ModStyle): Result<Unit> = runModIo(ModError.CANNOT_WRITE) { writeActive(style.sanitized(), packId = "") }
+
     /** Turns every mod off; installed packs are kept. */
-    suspend fun turnOff(): Result<Unit> = modResult { writeActive(style = null, packId = "") }
+    suspend fun turnOff(): Result<Unit> = runModIo(ModError.CANNOT_WRITE) { writeActive(style = null, packId = "") }
 
     private suspend fun writeActive(
         style: ModStyle?,
@@ -124,20 +136,6 @@ class ModPackRepository @Inject constructor(
             preferences[ActiveModPackIdKey] = packId
         }
     }
-
-    /** Runs disk work on IO and keeps the failure typed; cancellation is never swallowed. */
-    private suspend fun <T> modResult(block: suspend () -> T): Result<T> =
-        withContext(Dispatchers.IO) {
-            try {
-                Result.success(block())
-            } catch (exception: CancellationException) {
-                throw exception
-            } catch (exception: ModException) {
-                Result.failure(exception)
-            } catch (exception: IOException) {
-                Result.failure(ModException(ModError.CANNOT_READ).apply { initCause(exception) })
-            }
-        }
 
     /** Advisory early check only: providers may not report a size, and the real limits apply while reading. */
     private fun querySize(uri: Uri): Long? =

@@ -22,7 +22,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Switch
+import moe.rukamori.archivetune.ui.component.YumaGooSwitch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -119,7 +119,7 @@ fun HomeLayoutEditorScreen(navController: NavController) {
             verticalArrangement = Arrangement.spacedBy(8.dp),
             modifier = Modifier.fillMaxSize(),
         ) {
-            item(key = "home_layout_hint") {
+            item(key = "home_layout_hint", contentType = "hint") {
                 Text(
                     text = stringResource(R.string.home_layout_drag_hint),
                     style = MaterialTheme.typography.bodyMedium,
@@ -128,7 +128,7 @@ fun HomeLayoutEditorScreen(navController: NavController) {
                 )
             }
 
-            itemsIndexed(layout.order, key = { _, block -> block.id }) { index, block ->
+            itemsIndexed(layout.order, key = { _, block -> block.id }, contentType = { _, _ -> "home_block" }) { index, block ->
                 ReorderableItem(
                     state = reorderState,
                     key = block.id,
@@ -219,7 +219,7 @@ fun HomeLayoutEditorScreen(navController: NavController) {
                                 )
                             }
                         }
-                        Switch(
+                        YumaGooSwitch(
                             checked = layout.isVisible(block),
                             onCheckedChange = { visible -> persist(layout.withVisibility(block, visible)) },
                             modifier = Modifier.padding(end = 4.dp),

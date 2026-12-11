@@ -138,4 +138,6 @@
 
     <string name="mods_active">Active</string>
     <string name="mods_empty_title">No mod packs yet</string>
+    <string name="style_studio_default_preset_name">My style</string>
+    <string name="style_hex_custom">Custom…</string>
 </resources>
