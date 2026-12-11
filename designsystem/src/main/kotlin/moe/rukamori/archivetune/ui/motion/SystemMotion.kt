@@ -43,3 +43,36 @@ fun rememberSystemAnimationsEnabled(): Boolean {
     }
     return enabled
 }
+
+/**
+ * True while Android's battery saver is on. Used to drop GPU-heavy effects (backdrop blur over scrolling
+ * content) when the user or the system has asked to save power.
+ */
+@Composable
+fun rememberPowerSaveMode(): Boolean {
+    if (LocalInspectionMode.current) return false
+    val context = LocalContext.current
+    val powerManager = remember(context) { context.getSystemService(android.os.PowerManager::class.java) }
+    var powerSave by remember { mutableStateOf(powerManager?.isPowerSaveMode == true) }
+
+    DisposableEffect(context, powerManager) {
+        val receiver =
+            object : android.content.BroadcastReceiver() {
+                override fun onReceive(c: android.content.Context?, intent: android.content.Intent?) {
+                    powerSave = powerManager?.isPowerSaveMode == true
+                }
+            }
+        val filter = android.content.IntentFilter(android.os.PowerManager.ACTION_POWER_SAVE_MODE_CHANGED)
+        runCatching {
+            androidx.core.content.ContextCompat.registerReceiver(
+                context,
+                receiver,
+                filter,
+                androidx.core.content.ContextCompat.RECEIVER_NOT_EXPORTED,
+            )
+        }
+        powerSave = powerManager?.isPowerSaveMode == true
+        onDispose { runCatching { context.unregisterReceiver(receiver) } }
+    }
+    return powerSave
+}
