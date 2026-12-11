@@ -46,6 +46,7 @@ import moe.rukamori.archivetune.ui.motion.LocalScrollRevealState
 import moe.rukamori.archivetune.ui.motion.rememberScrollRevealState
 import moe.rukamori.archivetune.ui.screens.home.foryou.ForYouBubbleScrollState
 import moe.rukamori.archivetune.ui.screens.home.foryou.ForYouFloatingBubble
+import moe.rukamori.archivetune.ui.screens.home.foryou.rememberForYouActions
 import moe.rukamori.archivetune.ui.screens.home.foryou.rememberForYouContent
 import moe.rukamori.archivetune.ui.screens.home.layout.HomeLayout
 import moe.rukamori.archivetune.utils.rememberEnumPreference
@@ -180,23 +181,31 @@ fun HomeScreen(
                         quickPicks = state.uiState.quickPicks,
                         similarRecommendations = state.uiState.similarRecommendations,
                     )
+                val forYouActions =
+                    rememberForYouActions(
+                        mediaMetadata = mediaMetadataProvider,
+                        isPlaying = isPlayingProvider,
+                        playerConnection = playerConnection,
+                        navController = navController,
+                    )
                 CompositionLocalProvider(LocalScrollRevealState provides revealState) {
-                HomeContent(
-                    uiState = state.uiState,
-                    mediaMetadata = mediaMetadataProvider,
-                    isPlaying = isPlayingProvider,
-                    navController = navController,
-                    playerConnection = playerConnection,
-                    menuState = menuState,
-                    scope = scope,
-                    lazyListState = lazyListState,
-                    forgottenFavoritesGridState = forgottenFavoritesGridState,
-                    onAction = viewModel::onAction,
-                    headerScrollConnection = headerScrollConnection,
-                    homeLayout = homeLayout,
-                    recommendationBubbleMode = bubbleMode,
-                    forYouContent = forYouContent,
-                )
+                    HomeContent(
+                        uiState = state.uiState,
+                        mediaMetadata = mediaMetadataProvider,
+                        isPlaying = isPlayingProvider,
+                        navController = navController,
+                        playerConnection = playerConnection,
+                        menuState = menuState,
+                        scope = scope,
+                        lazyListState = lazyListState,
+                        forgottenFavoritesGridState = forgottenFavoritesGridState,
+                        onAction = viewModel::onAction,
+                        headerScrollConnection = headerScrollConnection,
+                        homeLayout = homeLayout,
+                        recommendationBubbleMode = bubbleMode,
+                        forYouContent = forYouContent,
+                        forYouActions = forYouActions,
+                    )
                 }
 
                 if (bubbleMode == RecommendationBubbleMode.FLOATING && state.uiState.selectedChip == null) {
@@ -204,10 +213,7 @@ fun HomeScreen(
                         content = forYouContent,
                         scrollState = bubbleScrollState,
                         bottomInset = LocalPlayerAwareWindowInsets.current.asPaddingValues().calculateBottomPadding(),
-                        mediaMetadata = mediaMetadataProvider,
-                        isPlaying = isPlayingProvider,
-                        playerConnection = playerConnection,
-                        navController = navController,
+                        actions = forYouActions,
                         onHideBubble = { bubbleMode = RecommendationBubbleMode.OFF },
                     )
                 }

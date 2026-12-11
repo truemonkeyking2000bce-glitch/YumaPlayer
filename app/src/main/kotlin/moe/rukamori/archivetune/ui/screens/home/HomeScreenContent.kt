@@ -38,6 +38,7 @@ import moe.rukamori.archivetune.R
 import moe.rukamori.archivetune.constants.RecommendationBubbleMode
 import moe.rukamori.archivetune.ui.motion.LocalScrollRevealState
 import moe.rukamori.archivetune.ui.motion.revealOnScroll
+import moe.rukamori.archivetune.ui.screens.home.foryou.ForYouActions
 import moe.rukamori.archivetune.ui.screens.home.foryou.ForYouContent
 import moe.rukamori.archivetune.ui.screens.home.foryou.ForYouInlineCard
 import moe.rukamori.archivetune.ui.screens.home.genres.GenreColumnsSection
@@ -85,6 +86,7 @@ internal fun HomeContent(
     homeLayout: HomeLayout = HomeLayout.Default,
     recommendationBubbleMode: RecommendationBubbleMode = RecommendationBubbleMode.FLOATING,
     forYouContent: ForYouContent = ForYouContent.Empty,
+    forYouActions: ForYouActions? = null,
 ) {
     val db = LocalDatabase.current
     val currentYear = remember { LocalDate.now().year }
@@ -252,7 +254,7 @@ internal fun HomeContent(
                             }
 
                             HomeBlock.RECOMMENDATIONS -> {
-                                if (recommendationBubbleMode == RecommendationBubbleMode.INLINE && !forYouContent.isEmpty) {
+                                if (recommendationBubbleMode == RecommendationBubbleMode.INLINE && !forYouContent.isEmpty && forYouActions != null) {
                                     sectionSpacer("for_you")
                                     item(
                                         key = "home_for_you",
@@ -260,10 +262,7 @@ internal fun HomeContent(
                                     ) {
                                         ForYouInlineCard(
                                             content = forYouContent,
-                                            mediaMetadata = mediaMetadata,
-                                            isPlaying = isPlaying,
-                                            playerConnection = playerConnection,
-                                            navController = navController,
+                                            actions = forYouActions,
                                             modifier = Modifier.animateItem().revealOnScroll("home_for_you"),
                                         )
                                     }

@@ -94,4 +94,7 @@
     <string name="background_gradient_lagoon">Lagoon</string>
     <string name="background_gradient_midnight">Midnight</string>
     <string name="background_gradient_bloom">Bloom</string>
+
+    <!-- Playback -->
+    <string name="skip_next_not_ready">The next song isn\'t ready yet</string>
 </resources>
