@@ -69,6 +69,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import moe.rukamori.archivetune.LocalAnimationIntensity
 import moe.rukamori.archivetune.R
+import moe.rukamori.archivetune.constants.ActiveModPackIdKey
 import moe.rukamori.archivetune.constants.ActiveModStyleKey
 import moe.rukamori.archivetune.constants.ModStylePresetsKey
 import moe.rukamori.archivetune.mods.LocalActiveModStyle
@@ -91,6 +92,7 @@ import moe.rukamori.archivetune.ui.mods.ModStyle
 import moe.rukamori.archivetune.ui.mods.applyTo
 import moe.rukamori.archivetune.ui.player.player_0.PlayerProgressSlider
 import moe.rukamori.archivetune.ui.screens.settings.components.YumaSettingsScaffold
+import moe.rukamori.archivetune.ui.screens.settings.customize.mods.modErrorMessageRes
 import moe.rukamori.archivetune.ui.screens.settings.components.playerAwareBottomInset
 import moe.rukamori.archivetune.ui.theme.rememberArchiveTuneLyricsFontFamily
 import moe.rukamori.archivetune.ui.utils.backToMain
@@ -162,7 +164,7 @@ fun StyleStudioScreen(navController: NavController) {
                 ModAssetImporter
                     .import(context, uri, target.kind)
                     .onSuccess { ref -> draft = draft.withAsset(target, ref) }
-                    .onFailure { toast(messages.error(it.message)) }
+                    .onFailure { toast(context.getString(it.modErrorMessageRes())) }
             }
         }
 
@@ -173,7 +175,7 @@ fun StyleStudioScreen(navController: NavController) {
                 ModStyleTransfer
                     .export(context, draft, uri)
                     .onSuccess { toast(messages.exported) }
-                    .onFailure { toast(messages.error(it.message)) }
+                    .onFailure { toast(context.getString(it.modErrorMessageRes())) }
             }
         }
 
@@ -187,7 +189,7 @@ fun StyleStudioScreen(navController: NavController) {
                         draft = imported.style
                         savePresets(ModStylePresets.upsert(presets, imported.style))
                         toast(if (imported.hadScript) messages.importedScriptLater(imported.style.name) else messages.imported(imported.style.name))
-                    }.onFailure { toast(messages.error(it.message)) }
+                    }.onFailure { toast(context.getString(it.modErrorMessageRes())) }
             }
         }
 
@@ -255,7 +257,10 @@ fun StyleStudioScreen(navController: NavController) {
                 )
                 OutlinedButton(
                     onClick = {
-                        PreferenceStore.launchEdit(context.dataStore) { this[ActiveModStyleKey] = "" }
+                        PreferenceStore.launchEdit(context.dataStore) {
+                            this[ActiveModStyleKey] = ""
+                            this[ActiveModPackIdKey] = ""
+                        }
                         toast(messages.turnedOff)
                     },
                     enabled = active != null,
@@ -263,7 +268,11 @@ fun StyleStudioScreen(navController: NavController) {
                 Button(
                     onClick = {
                         val clean = draft.sanitized()
-                        PreferenceStore.launchEdit(context.dataStore) { this[ActiveModStyleKey] = clean.toJson() }
+                        // A studio style is not an installed pack, so the active-pack id is cleared with it.
+                        PreferenceStore.launchEdit(context.dataStore) {
+                            this[ActiveModStyleKey] = clean.toJson()
+                            this[ActiveModPackIdKey] = ""
+                        }
                         scope.launch { cleanUnusedAssets(context, listOf(clean) + presets + draft) }
                         toast(messages.applied)
                     },
@@ -489,15 +498,12 @@ private class StudioMessages(
     private val savedFormat: String,
     private val importedFormat: String,
     private val importedScriptFormat: String,
-    private val errorFormat: String,
 ) {
     fun saved(name: String) = savedFormat.format(name)
 
     fun imported(name: String) = importedFormat.format(name)
 
     fun importedScriptLater(name: String) = importedScriptFormat.format(name)
-
-    fun error(detail: String?) = errorFormat.format(detail ?: "unknown error")
 
     companion object {
         @Composable
@@ -508,8 +514,7 @@ private class StudioMessages(
             val saved = stringResource(R.string.style_studio_saved)
             val imported = stringResource(R.string.style_studio_imported)
             val importedScript = stringResource(R.string.style_studio_imported_script_later)
-            val error = stringResource(R.string.style_studio_error)
-            return remember(applied, turnedOff, exported, saved, imported, importedScript, error) {
+            return remember(applied, turnedOff, exported, saved, imported, importedScript) {
                 StudioMessages(
                     applied,
                     turnedOff,
@@ -517,7 +522,6 @@ private class StudioMessages(
                     saved,
                     imported,
                     importedScript,
-                    error,
                 )
             }
         }

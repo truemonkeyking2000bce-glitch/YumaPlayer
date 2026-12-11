@@ -220,6 +220,7 @@ fun AppearanceSettings(navController: NavController) {
                 onNavigateThemeBackground = { navController.navigate(CustomizeRoutes.THEME_BACKGROUND) },
                 onNavigateHomeLayout = { navController.navigate(CustomizeRoutes.HOME_LAYOUT) },
                 onNavigateStyleStudio = { navController.navigate(CustomizeRoutes.STYLE_STUDIO) },
+                onNavigateMods = { navController.navigate(CustomizeRoutes.MODS) },
                 onFontPreferenceChange = onFontPreferenceChange,
                 onPickCustomFont = pickCustomFont,
                 onDotMatrixAccentsChange = onDotMatrixAccentsChange,

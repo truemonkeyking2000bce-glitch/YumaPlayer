@@ -217,3 +217,21 @@ Each record captures the context, decision, rationale, and consequences of a key
   - *Positive:* Strict SRP compliance, isolation of mutable state into explicit owners, elimination of recursion risks, clear boundaries between service lifecycle and playback engine, significantly reduced cognitive load.
   - *Negative:* Increased file count under `playback/`, requiring disciplined usage of holder interfaces.
 
+
+---
+
+## ADR-015: Lyrics & Playbar Mods (Style Format, Mod Packs)
+
+- **Status:** Accepted (levels 1–2 implemented; scripted mods pending).
+- **Context:** Users want to restyle lyrics and the playbar, share those styles, and later script effects. The existing `:addons` module downloads JavaScript from repositories and gives it HTTP access to resolve audio streams, which is the opposite trust model from a cosmetic mod.
+- **Decision:**
+  1. **Declarative style, not code:** A mod is a `ModStyle` (`designsystem/.../ui/mods/`): presentation mode, fonts, colours, glow, blur, speed, backgrounds and playbar slots. It is sanitized on every read (values clamped, colours validated, asset paths restricted), so no file can break rendering.
+  2. **Presentations are token presets:** The six lyric presentations map onto the existing `YumaLyricsTokens`; no second renderer exists. The user's Off/Subtle/Full motion level is applied after the style, so it always wins.
+  3. **One active mod, read in one place:** The active style lives in DataStore (`ActiveModStyleKey`, plus `ActiveModPackIdKey` for installed packs) and reaches the UI through `LocalActiveModStyle`. `ModPackRepository` is the only writer for packs.
+  4. **`.yumamod` packs are data-only zips:** `manifest.json`, `style.json`, `assets/`, optional `script.js` (stored, not executed). `ModPackCodec` enforces path, size and count limits while decompressing; `ModPackStore` validates assets by content and replaces an installed pack atomically. Format reference: `docs/development/MOD_PACKS.md`.
+  5. **`:addons` is not reused:** Mods never get network or file access. Addon repositories may later list packs, but a listed pack goes through the same local import checks.
+  6. **Typed failures:** Mod operations fail with `ModException(ModError)`; the UI maps each cause to a string resource.
+- **Consequences:**
+  - *Positive:* A hostile or broken pack degrades to "style not applied"; mods cannot affect playback, accounts or the network; GIFs pause when animations are Off, under battery saver, or off-screen.
+  - *Negative:* Effects are limited to what the style format exposes; new effect types require a format change (`formatVersion`).
+  - *Constraint:* Rendering hooks in `UnifiedPlayerSheetLayers` read sheet fractions only inside `graphicsLayer` (ADR-010); the hooks add siblings and never change sheet kinematics.

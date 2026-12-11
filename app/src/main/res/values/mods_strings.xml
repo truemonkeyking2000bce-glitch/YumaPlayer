@@ -15,7 +15,6 @@
     <string name="style_studio_exported">Exported</string>
     <string name="style_studio_imported">Imported \"%1$s\"</string>
     <string name="style_studio_imported_script_later">Imported \"%1$s\". Its script was not run; scripted mods are not available yet.</string>
-    <string name="style_studio_error">Couldn\'t do that: %1$s</string>
     <string name="style_studio_active_badge">Active: %1$s</string>
     <string name="style_studio_off_badge">Mods off</string>
     <string name="style_studio_preset_name">Preset name</string>
@@ -98,4 +97,45 @@
     <string name="style_thickness">Thickness</string>
     <string name="style_thumb_gif">GIF thumb on the progress bar</string>
     <string name="style_decoration_gif">GIF next to the mini player buttons</string>
+
+    <string name="mods_title">Mods</string>
+    <string name="mods_desc">Install .yumamod packs, switch between them or turn them off</string>
+    <string name="mods_install">Install mod pack</string>
+    <string name="mods_off">Off</string>
+    <string name="mods_off_desc">The app\'s normal look</string>
+    <string name="mods_custom">Studio style</string>
+    <string name="mods_custom_desc">\"%1$s\", made in the studio</string>
+    <string name="mods_installed">Installed</string>
+    <string name="mods_empty">Install a .yumamod file, or export one from the studio and share it.</string>
+    <string name="mods_version_by">v%1$s · %2$s</string>
+    <string name="mods_version">v%1$s</string>
+    <string name="mods_has_script">Includes a script (not run yet)</string>
+    <string name="mods_export">Export</string>
+    <string name="mods_delete_title">Delete \"%1$s\"?</string>
+    <string name="mods_delete_message">The mod and its files are removed from this device.</string>
+    <string name="mods_installed_toast">Installed \"%1$s\"</string>
+    <string name="mods_deleted_toast">Deleted \"%1$s\"</string>
+    <string name="mods_options">Options for %1$s</string>
+
+    <string name="mods_error_file_too_large">That file is too large</string>
+    <string name="mods_error_unsupported_type">That file type isn\'t supported</string>
+    <string name="mods_error_image_invalid">That image is too big or damaged</string>
+    <string name="mods_error_pack_too_large">This mod pack is too large</string>
+    <string name="mods_error_pack_too_many_files">This mod pack has too many files</string>
+    <string name="mods_error_invalid_pack">This isn\'t a valid mod pack</string>
+    <string name="mods_error_needs_newer_app">This mod pack needs a newer version of the app</string>
+    <string name="mods_error_too_many_packs">Too many mods installed. Delete one first.</string>
+    <string name="mods_error_not_installed">That mod isn\'t installed any more</string>
+    <string name="mods_error_damaged">That mod\'s files are damaged. Install it again.</string>
+    <string name="mods_error_cannot_read">Couldn\'t read the file</string>
+    <string name="mods_error_cannot_write">Couldn\'t save the file</string>
+    <string name="mods_error_unknown">Something went wrong</string>
+    <string name="mods_exported_toast">Exported</string>
+    <string name="mods_studio_entry_desc">Make or edit a style with a live preview</string>
+    <string name="mods_install_desc">Choose a .yumamod file</string>
+    <string name="mods_load_failed">Couldn\'t load your mods</string>
+    <string name="mods_untitled_style">Custom</string>
+
+    <string name="mods_active">Active</string>
+    <string name="mods_empty_title">No mod packs yet</string>
 </resources>

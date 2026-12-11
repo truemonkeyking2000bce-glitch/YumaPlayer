@@ -62,6 +62,28 @@ object ModAssetValidation {
     fun dimensionsOk(width: Int, height: Int): Boolean =
         width in 1..MAX_IMAGE_DIMENSION && height in 1..MAX_IMAGE_DIMENSION
 
+    /**
+     * Checks [bytes] as an asset of [kind]: size, real format (magic bytes) and, for images, dimensions.
+     * Returns the real extension, or throws [ModException]. [imageBounds] returns (width, height) of
+     * an image without decoding it, or null when it cannot be read.
+     */
+    fun validatedExtension(
+        bytes: ByteArray,
+        kind: ModAssetKind,
+        imageBounds: (ByteArray) -> Pair<Int, Int>?,
+    ): String {
+        if (bytes.size > kind.maxBytes) throw ModException(ModError.FILE_TOO_LARGE)
+        val sniffed = sniffExtension(bytes.copyOf(minOf(bytes.size, 16)))
+        if (sniffed == null || !isAllowed(sniffed, kind)) throw ModException(ModError.UNSUPPORTED_FILE_TYPE)
+        if (isImage(sniffed)) {
+            val bounds = imageBounds(bytes)
+            if (bounds == null || !dimensionsOk(bounds.first, bounds.second)) {
+                throw ModException(ModError.IMAGE_INVALID)
+            }
+        }
+        return sniffed
+    }
+
     /** Reads at most [maxBytes]; returns null when the stream is larger (so huge files are never buffered). */
     fun readCapped(input: InputStream, maxBytes: Long): ByteArray? {
         val out = java.io.ByteArrayOutputStream()
@@ -78,8 +100,6 @@ object ModAssetValidation {
     }
 }
 
-class ModAssetException(message: String) : Exception(message)
-
 /** Copies a user-picked file into the mods folder after validating it. Returns the asset reference. */
 object ModAssetImporter {
     suspend fun import(
@@ -90,10 +110,10 @@ object ModAssetImporter {
         withContext(Dispatchers.IO) {
             runCatching {
                 val declaredSize = querySize(context, uri)
-                if (declaredSize != null && declaredSize > kind.maxBytes) throw ModAssetException("File is too large")
+                if (declaredSize != null && declaredSize > kind.maxBytes) throw ModException(ModError.FILE_TOO_LARGE)
                 val bytes =
                     context.contentResolver.openInputStream(uri)?.use { ModAssetValidation.readCapped(it, kind.maxBytes) }
-                        ?: throw ModAssetException("File is too large or unreadable")
+                        ?: throw ModException(ModError.FILE_TOO_LARGE)
                 writeValidated(context, bytes, kind)
             }
         }
@@ -104,17 +124,7 @@ object ModAssetImporter {
         bytes: ByteArray,
         kind: ModAssetKind,
     ): String {
-        if (bytes.size > kind.maxBytes) throw ModAssetException("File is too large")
-        val sniffed = ModAssetValidation.sniffExtension(bytes.copyOf(minOf(bytes.size, 16)))
-        if (!ModAssetValidation.isAllowed(sniffed, kind)) throw ModAssetException("Unsupported file type")
-        val extension = sniffed!!
-        if (ModAssetValidation.isImage(extension)) {
-            val options = BitmapFactory.Options().apply { inJustDecodeBounds = true }
-            BitmapFactory.decodeByteArray(bytes, 0, bytes.size, options)
-            if (!ModAssetValidation.dimensionsOk(options.outWidth, options.outHeight)) {
-                throw ModAssetException("Image is too large or damaged")
-            }
-        }
+        val extension = ModAssetValidation.validatedExtension(bytes, kind, ::androidImageBounds)
         val dir = ModFiles.customDir(context).apply { mkdirs() }
         val name = "${UUID.randomUUID().toString().replace("-", "").take(20)}.$extension"
         File(dir, name).writeBytes(bytes)
@@ -127,4 +137,11 @@ object ModAssetImporter {
                 if (cursor.moveToFirst() && !cursor.isNull(0)) cursor.getLong(0) else null
             }
         }.getOrNull()
+}
+
+/** Image dimensions read from the header only (no pixel decode). */
+fun androidImageBounds(bytes: ByteArray): Pair<Int, Int>? {
+    val options = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+    BitmapFactory.decodeByteArray(bytes, 0, bytes.size, options)
+    return if (options.outWidth > 0 && options.outHeight > 0) options.outWidth to options.outHeight else null
 }

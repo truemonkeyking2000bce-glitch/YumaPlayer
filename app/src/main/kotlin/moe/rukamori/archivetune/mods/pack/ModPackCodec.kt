@@ -4,6 +4,8 @@
 
 package moe.rukamori.archivetune.mods.pack
 
+import moe.rukamori.archivetune.mods.ModError
+import moe.rukamori.archivetune.mods.ModException
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
 import moe.rukamori.archivetune.mods.ModAssetValidation
@@ -49,8 +51,6 @@ class ModPackContents(
     val assets: Map<String, ByteArray>,
     val script: String?,
 )
-
-class ModPackException(message: String) : Exception(message)
 
 /**
  * Reads and writes `.yumamod` files: a zip with `manifest.json`, `style.json`, `assets/` and an optional
@@ -99,12 +99,12 @@ object ModPackCodec {
             while (true) {
                 val entry: ZipEntry = zip.nextEntry ?: break
                 val name = entry.name
-                if (++entries > MAX_ENTRIES) throw ModPackException("Pack has too many files")
+                if (++entries > MAX_ENTRIES) throw ModException(ModError.PACK_TOO_MANY_FILES)
                 if (name.contains("..") || name.startsWith("/") || name.contains('\\') || name.contains(':')) {
-                    throw ModPackException("Pack contains an unsafe path")
+                    throw ModException(ModError.PACK_UNSAFE_PATH)
                 }
                 if (entry.isDirectory) continue
-                if (!seen.add(name)) throw ModPackException("Pack contains duplicate files")
+                if (!seen.add(name)) throw ModException(ModError.PACK_DUPLICATE_FILES)
 
                 val limit =
                     when {
@@ -116,24 +116,24 @@ object ModPackCodec {
                             continue
                         }
                     }
-                val bytes = ModAssetValidation.readCapped(zip, limit) ?: throw ModPackException("A file in the pack is too large")
+                val bytes = ModAssetValidation.readCapped(zip, limit) ?: throw ModException(ModError.FILE_TOO_LARGE)
                 total += bytes.size
-                if (total > MAX_TOTAL_BYTES) throw ModPackException("Pack is too large")
+                if (total > MAX_TOTAL_BYTES) throw ModException(ModError.PACK_TOO_LARGE)
 
                 when (name) {
                     MANIFEST -> manifest = runCatching { json.decodeFromString(ModManifest.serializer(), bytes.decodeToString()) }.getOrNull()
-                        ?: throw ModPackException("manifest.json is not valid")
-                    STYLE -> style = ModStyle.fromJsonOrNull(bytes.decodeToString()) ?: throw ModPackException("style.json is not valid")
+                        ?: throw ModException(ModError.PACK_BAD_MANIFEST)
+                    STYLE -> style = ModStyle.fromJsonOrNull(bytes.decodeToString()) ?: throw ModException(ModError.PACK_BAD_STYLE)
                     SCRIPT -> script = bytes.decodeToString()
                     else -> assets[name] = bytes
                 }
             }
         }
 
-        val cleanManifest = manifest?.sanitized() ?: throw ModPackException("Pack has no manifest.json")
-        if (cleanManifest.formatVersion !in 1..FORMAT_VERSION) throw ModPackException("Pack needs a newer app version")
-        if (!cleanManifest.isIdValid) throw ModPackException("Pack id is not valid")
-        val cleanStyle = style ?: throw ModPackException("Pack has no style.json")
+        val cleanManifest = manifest?.sanitized() ?: throw ModException(ModError.PACK_NO_MANIFEST)
+        if (cleanManifest.formatVersion !in 1..FORMAT_VERSION) throw ModException(ModError.PACK_NEEDS_NEWER_APP)
+        if (!cleanManifest.isIdValid) throw ModException(ModError.PACK_BAD_ID)
+        val cleanStyle = style ?: throw ModException(ModError.PACK_NO_STYLE)
         // Keep only refs that point at an asset actually in the pack.
         val linkedStyle = cleanStyle.mapAssets { ref -> ref.takeIf { it in assets } }.sanitized()
         val used = linkedStyle.assetRefs().toSet()
@@ -151,6 +151,7 @@ object ModPackCodec {
         manifest: ModManifest,
         style: ModStyle,
         assets: Map<String, ByteArray>,
+        script: String? = null,
     ) {
         require(assets.keys.all(::isAssetEntry)) { "Invalid asset name" }
         ZipOutputStream(output).use { zip ->
@@ -163,6 +164,11 @@ object ModPackCodec {
             for ((name, bytes) in assets) {
                 zip.putNextEntry(ZipEntry(name))
                 zip.write(bytes)
+                zip.closeEntry()
+            }
+            if (script != null) {
+                zip.putNextEntry(ZipEntry(SCRIPT))
+                zip.write(script.encodeToByteArray())
                 zip.closeEntry()
             }
         }
