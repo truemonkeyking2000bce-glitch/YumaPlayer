@@ -49,7 +49,7 @@ class MotionPolicyTest {
 
     @Test
     fun claim_animatesEachKeyOnce() {
-        val state = ScrollRevealState.create()
+        val state = ScrollRevealState.createArmed()
         assertEquals(0, state.claim("a", nowNanos = 0L))
         assertEquals(-1, state.claim("a", nowNanos = 1L))
         assertTrue(state.hasRevealed("a"))
@@ -57,7 +57,7 @@ class MotionPolicyTest {
 
     @Test
     fun claim_staggersItemsAppearingTogether_andResetsAfterWindow() {
-        val state = ScrollRevealState.create()
+        val state = ScrollRevealState.createArmed()
         assertEquals(0, state.claim("a", 0L))
         assertEquals(1, state.claim("b", 10_000_000L))
         assertEquals(2, state.claim("c", 20_000_000L))
@@ -67,12 +67,21 @@ class MotionPolicyTest {
 
     @Test
     fun claim_skipsAnimationWhileFlingingFast_butStillMarksRevealed() {
-        val state = ScrollRevealState.create()
+        val state = ScrollRevealState.createArmed()
         state.setFastScrolling(true)
         assertEquals(-1, state.claim("a", 0L))
         state.setFastScrolling(false)
         assertEquals(-1, state.claim("a", 1L))
         assertEquals(0, state.claim("b", 2L))
+    }
+
+    @Test
+    fun itemsShownWhileLoading_appearWithoutAnimation_andNeverReplay() {
+        val state = ScrollRevealState.create()
+        assertEquals(-1, state.claim("first_screen", 0L))
+        state.arm()
+        assertEquals(-1, state.claim("first_screen", 1L))
+        assertEquals(0, state.claim("scrolled_into_view", 2L))
     }
 
     @Test

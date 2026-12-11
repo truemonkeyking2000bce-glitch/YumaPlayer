@@ -39,8 +39,6 @@ import moe.rukamori.archivetune.constants.GenreColumnSourceKey
 import moe.rukamori.archivetune.innertube.models.PlaylistItem
 import moe.rukamori.archivetune.innertube.pages.MoodAndGenres
 import moe.rukamori.archivetune.ui.main.LocalDatabase
-import moe.rukamori.archivetune.ui.motion.ScrollRevealState
-import moe.rukamori.archivetune.ui.motion.scrollReveal
 import moe.rukamori.archivetune.ui.navigation.buildYouTubeBrowseRoute
 import moe.rukamori.archivetune.ui.screens.Screens
 import moe.rukamori.archivetune.ui.screens.home.HomeLayoutConfig
@@ -84,7 +82,6 @@ internal fun <T> chunkIntoGenreColumns(items: List<T>, tilesPerColumn: Int = TIL
 internal fun GenreColumnsSection(
     accountPlaylists: List<PlaylistItem>,
     navController: NavController,
-    revealState: ScrollRevealState?,
     modifier: Modifier = Modifier,
     viewModel: MoodAndGenresViewModel = hiltViewModel(),
 ) {
@@ -155,7 +152,6 @@ internal fun GenreColumnsSection(
                         Modifier
                             .width(columnWidth)
                             .height(columnHeight)
-                            .scrollReveal(revealState, "genre_column_$index")
                     if (index == 0) {
                         FirstGenreColumn(
                             source = source,

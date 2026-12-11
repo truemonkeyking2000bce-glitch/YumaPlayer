@@ -42,7 +42,6 @@ import moe.rukamori.archivetune.playback.PlayerConnection
 import moe.rukamori.archivetune.ui.component.MenuState
 import moe.rukamori.archivetune.ui.screens.Screens
 import moe.rukamori.archivetune.ui.navigation.buildBrowseRoute
-import moe.rukamori.archivetune.ui.motion.revealOnScroll
 
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
@@ -107,7 +106,6 @@ fun HomePageSectionContent(
                     sectionTitle = section.title,
                     cardWidth = cardWidth,
                     artistSize = artistSize,
-                    modifier = Modifier.revealOnScroll("shelf_${section.title}_${item.id}_$index"),
                 )
             }
         }

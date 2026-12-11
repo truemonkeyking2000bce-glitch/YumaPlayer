@@ -10,6 +10,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import moe.rukamori.archivetune.innertube.YouTube
 import moe.rukamori.archivetune.innertube.pages.MoodAndGenres
@@ -23,7 +24,8 @@ class MoodAndGenresViewModel
         val moodAndGenres = MutableStateFlow<List<MoodAndGenres.Item>?>(null)
 
         init {
-            viewModelScope.launch {
+            // The Explore page is large; fetching and parsing it on Main made Home stutter while loading.
+            viewModelScope.launch(Dispatchers.IO) {
                 YouTube
                     .explore()
                     .onSuccess {

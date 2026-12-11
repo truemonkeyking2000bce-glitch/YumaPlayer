@@ -68,6 +68,12 @@ data class RevealSpec(
 @Stable
 class ScrollRevealState internal constructor(initiallyRevealed: Collection<String>) {
     private val revealed = LinkedHashSet<String>(initiallyRevealed)
+
+    /**
+     * Reveals only start after the user's first scroll. Whatever is composed while the screen loads shows
+     * immediately, so loading never also pays for a burst of animations. A restored state is already armed.
+     */
+    private var armed = initiallyRevealed.isNotEmpty()
     private var burstStartNanos = Long.MIN_VALUE
     private var burstCount = 0
 
@@ -81,7 +87,7 @@ class ScrollRevealState internal constructor(initiallyRevealed: Collection<Strin
     fun claim(key: String, nowNanos: Long): Int {
         if (!revealed.add(key)) return -1
         trimIfNeeded()
-        if (isFastScrolling) return -1
+        if (!armed || isFastScrolling) return -1
         if (burstStartNanos == Long.MIN_VALUE || nowNanos - burstStartNanos > BURST_WINDOW_NANOS) {
             burstStartNanos = nowNanos
             burstCount = 0
@@ -97,6 +103,10 @@ class ScrollRevealState internal constructor(initiallyRevealed: Collection<Strin
         isFastScrolling = fast
     }
 
+    internal fun arm() {
+        armed = true
+    }
+
     private fun trimIfNeeded() {
         if (revealed.size <= MAX_REMEMBERED_KEYS) return
         val iterator = revealed.iterator()
@@ -109,8 +119,11 @@ class ScrollRevealState internal constructor(initiallyRevealed: Collection<Strin
     val nestedScrollConnection: NestedScrollConnection =
         object : NestedScrollConnection {
             override fun onPreScroll(available: Offset, source: NestedScrollSource): Offset {
-                // A drag by the user's finger is never "too fast" to reveal.
-                if (source == NestedScrollSource.UserInput) setFastScrolling(false)
+                // A drag by the user's finger is never "too fast" to reveal, and arms reveals.
+                if (source == NestedScrollSource.UserInput) {
+                    arm()
+                    setFastScrolling(false)
+                }
                 return Offset.Zero
             }
 
@@ -132,6 +145,9 @@ class ScrollRevealState internal constructor(initiallyRevealed: Collection<Strin
 
         fun create(initiallyRevealed: Collection<String> = emptyList()): ScrollRevealState =
             ScrollRevealState(initiallyRevealed)
+
+        /** An already-armed state, for screens that should reveal from the first frame (and tests). */
+        fun createArmed(): ScrollRevealState = ScrollRevealState(emptyList()).also { it.arm() }
 
         val Saver =
             listSaver<ScrollRevealState, String>(

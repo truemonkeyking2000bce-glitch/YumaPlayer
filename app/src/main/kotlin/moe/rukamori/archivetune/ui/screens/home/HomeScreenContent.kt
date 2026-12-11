@@ -36,7 +36,6 @@ import kotlinx.coroutines.CoroutineScope
 import moe.rukamori.archivetune.LocalPlayerAwareWindowInsets
 import moe.rukamori.archivetune.R
 import moe.rukamori.archivetune.constants.RecommendationBubbleMode
-import moe.rukamori.archivetune.ui.motion.LocalScrollRevealState
 import moe.rukamori.archivetune.ui.motion.revealOnScroll
 import moe.rukamori.archivetune.ui.screens.home.foryou.ForYouActions
 import moe.rukamori.archivetune.ui.screens.home.foryou.ForYouContent
@@ -247,7 +246,6 @@ internal fun HomeContent(
                                     GenreColumnsSection(
                                         accountPlaylists = uiState.accountPlaylists,
                                         navController = navController,
-                                        revealState = LocalScrollRevealState.current,
                                         modifier = Modifier.animateItem().revealOnScroll("home_genre_columns"),
                                     )
                                 }
