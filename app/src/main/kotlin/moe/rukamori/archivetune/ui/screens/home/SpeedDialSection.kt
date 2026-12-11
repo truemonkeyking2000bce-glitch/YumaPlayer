@@ -486,38 +486,11 @@ fun SpeedDialSection(
 
             if (tilePages.size > 1) {
                 Spacer(modifier = Modifier.height(12.dp))
-                Row(
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                    verticalAlignment = Alignment.CenterVertically,
+                SpeedDialPageDots(
+                    pageCount = tilePages.size,
+                    selectedIndex = selectedDotIndex,
                     modifier = Modifier.align(Alignment.CenterHorizontally),
-                ) {
-                    repeat(tilePages.size) { index ->
-                        val isSelected = index == selectedDotIndex
-                        val dotColor by animateColorAsState(
-                            targetValue =
-                                if (isSelected) {
-                                    MaterialTheme.colorScheme.primary
-                                } else {
-                                    MaterialTheme.colorScheme.surfaceContainerHighest
-                                },
-                            animationSpec = motionScheme.defaultEffectsSpec(),
-                            label = "speedDialDotColor",
-                        )
-                        val dotWidth by animateDpAsState(
-                            targetValue = if (isSelected) 22.dp else 8.dp,
-                            animationSpec = motionScheme.defaultSpatialSpec(),
-                            label = "speedDialDotWidth",
-                        )
-                        Surface(
-                            color = dotColor,
-                            shape = MaterialTheme.shapes.extraLarge,
-                            modifier =
-                                Modifier
-                                    .width(dotWidth)
-                                    .height(8.dp),
-                        ) {}
-                    }
-                }
+                )
             }
         }
     }
@@ -558,3 +531,51 @@ private fun SpeedDialRandomTile(
     }
 }
 
+
+/**
+ * Page dots drawn in a single draw pass. The selected dot's width and color are interpolated in the draw
+ * phase, so paging never recomposes or re-measures the row. The total width stays constant.
+ */
+@Composable
+private fun SpeedDialPageDots(
+    pageCount: Int,
+    selectedIndex: Int,
+    modifier: Modifier = Modifier,
+) {
+    val activeColor = MaterialTheme.colorScheme.primary
+    val inactiveColor = MaterialTheme.colorScheme.surfaceContainerHighest
+    val animationsDisabled = moe.rukamori.archivetune.LocalAnimationsDisabled.current
+    val position = remember { androidx.compose.animation.core.Animatable(selectedIndex.toFloat()) }
+    LaunchedEffect(selectedIndex, animationsDisabled) {
+        if (animationsDisabled) {
+            position.snapTo(selectedIndex.toFloat())
+        } else {
+            position.animateTo(
+                selectedIndex.toFloat(),
+                androidx.compose.animation.core.spring(dampingRatio = 0.9f, stiffness = 500f),
+            )
+        }
+    }
+    val dot = 8.dp
+    val selectedDot = 22.dp
+    val gap = 8.dp
+    val totalWidth = selectedDot + dot * (pageCount - 1) + gap * (pageCount - 1)
+    androidx.compose.foundation.Canvas(modifier = modifier.size(width = totalWidth, height = dot)) {
+        val p = position.value
+        val dotPx = dot.toPx()
+        val extraPx = (selectedDot - dot).toPx()
+        val gapPx = gap.toPx()
+        var x = 0f
+        for (i in 0 until pageCount) {
+            val t = (1f - kotlin.math.abs(p - i)).coerceIn(0f, 1f)
+            val w = dotPx + extraPx * t
+            drawRoundRect(
+                color = androidx.compose.ui.graphics.lerp(inactiveColor, activeColor, t),
+                topLeft = androidx.compose.ui.geometry.Offset(x, 0f),
+                size = androidx.compose.ui.geometry.Size(w, size.height),
+                cornerRadius = androidx.compose.ui.geometry.CornerRadius(size.height / 2f),
+            )
+            x += w + gapPx
+        }
+    }
+}

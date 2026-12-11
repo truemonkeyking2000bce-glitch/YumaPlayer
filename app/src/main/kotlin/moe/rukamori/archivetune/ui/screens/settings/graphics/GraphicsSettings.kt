@@ -273,7 +273,10 @@ internal fun calculateGpuLoad(state: GraphicsSettingsUiState): Float {
     }
 
     val bgScore = when (state.homeBackgroundStyle) {
-        HomeBackgroundStyle.OFF, HomeBackgroundStyle.TONAL, HomeBackgroundStyle.DOT_GRID -> 0f
+        HomeBackgroundStyle.OFF, HomeBackgroundStyle.TONAL, HomeBackgroundStyle.DOT_GRID,
+        HomeBackgroundStyle.SOLID, HomeBackgroundStyle.GRADIENT -> 0f
+        // A static, screen-sized image: one decode, no per-frame work.
+        HomeBackgroundStyle.IMAGE -> 5f
         HomeBackgroundStyle.CIRCLES, HomeBackgroundStyle.RINGS, HomeBackgroundStyle.GRID,
         HomeBackgroundStyle.AURORA_FIELD, HomeBackgroundStyle.PIXEL_SNOW -> 15f
         HomeBackgroundStyle.MESH, HomeBackgroundStyle.PARTICLES, HomeBackgroundStyle.SNOW,
@@ -281,7 +284,7 @@ internal fun calculateGpuLoad(state: GraphicsSettingsUiState): Float {
         HomeBackgroundStyle.LAVA -> 35f
     }
     if (bgScore > 0f) {
-        score += bgScore + if (state.homeBackgroundParallaxEnabled) 15f else 0f
+        score += bgScore + if (state.homeBackgroundParallaxEnabled && !state.homeBackgroundStyle.isCustom) 15f else 0f
     }
 
     if (state.forceHighRefreshRate) {

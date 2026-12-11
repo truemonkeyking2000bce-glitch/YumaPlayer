@@ -7,6 +7,8 @@ import androidx.compose.animation.core.SpringSpec
 import androidx.compose.animation.core.snap
 import androidx.compose.animation.core.spring
 import androidx.compose.runtime.Composable
+import moe.rukamori.archivetune.LocalAnimationIntensity
+import moe.rukamori.archivetune.constants.AnimationIntensity
 
 object YumaMotion {
     private const val SNAPPY_DAMPING = 0.65f
@@ -23,6 +25,8 @@ object YumaMotion {
 
     private const val NAV_BAR_DAMPING = 0.80f
     private const val NAV_BAR_STIFFNESS = 320f
+
+    private const val SUBTLE_MIN_DAMPING = 0.92f
 
     val SnappySpring: SpringSpec<Float> = spring(
         dampingRatio = SNAPPY_DAMPING,
@@ -51,21 +55,32 @@ object YumaMotion {
 
     @Composable
     fun <T> snappySpec(): FiniteAnimationSpec<T> =
-        if (LocalDisableAnimations.current) snap() else spring(SNAPPY_DAMPING, SNAPPY_STIFFNESS)
+        motionSpec(SNAPPY_DAMPING, SNAPPY_STIFFNESS)
 
     @Composable
     fun <T> gooSpec(): FiniteAnimationSpec<T> =
-        if (LocalDisableAnimations.current) snap() else spring(GOO_DAMPING, GOO_STIFFNESS)
+        motionSpec(GOO_DAMPING, GOO_STIFFNESS)
 
     @Composable
     fun <T> liquidTabSpec(): FiniteAnimationSpec<T> =
-        if (LocalDisableAnimations.current) snap() else spring(LIQUID_TAB_DAMPING, LIQUID_TAB_STIFFNESS)
+        motionSpec(LIQUID_TAB_DAMPING, LIQUID_TAB_STIFFNESS)
 
     @Composable
     fun <T> morphSpec(): FiniteAnimationSpec<T> =
-        if (LocalDisableAnimations.current) snap() else spring(MORPH_DAMPING, MORPH_STIFFNESS)
+        motionSpec(MORPH_DAMPING, MORPH_STIFFNESS)
 
     @Composable
     fun <T> navBarSpec(): FiniteAnimationSpec<T> =
-        if (LocalDisableAnimations.current) snap() else spring(NAV_BAR_DAMPING, NAV_BAR_STIFFNESS)
+        motionSpec(NAV_BAR_DAMPING, NAV_BAR_STIFFNESS)
+
+    /** Off → snap; Subtle → same stiffness without overshoot; Full → the token as designed. */
+    @Composable
+    private fun <T> motionSpec(damping: Float, stiffness: Float): FiniteAnimationSpec<T> =
+        when {
+            LocalDisableAnimations.current -> snap()
+            LocalAnimationIntensity.current == AnimationIntensity.OFF -> snap()
+            LocalAnimationIntensity.current == AnimationIntensity.SUBTLE ->
+                spring(dampingRatio = maxOf(damping, SUBTLE_MIN_DAMPING), stiffness = stiffness)
+            else -> spring(damping, stiffness)
+        }
 }

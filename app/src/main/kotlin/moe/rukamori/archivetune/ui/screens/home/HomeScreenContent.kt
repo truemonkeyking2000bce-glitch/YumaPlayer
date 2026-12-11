@@ -35,6 +35,14 @@ import androidx.navigation.NavController
 import kotlinx.coroutines.CoroutineScope
 import moe.rukamori.archivetune.LocalPlayerAwareWindowInsets
 import moe.rukamori.archivetune.R
+import moe.rukamori.archivetune.constants.RecommendationBubbleMode
+import moe.rukamori.archivetune.ui.motion.LocalScrollRevealState
+import moe.rukamori.archivetune.ui.motion.revealOnScroll
+import moe.rukamori.archivetune.ui.screens.home.foryou.ForYouContent
+import moe.rukamori.archivetune.ui.screens.home.foryou.ForYouInlineCard
+import moe.rukamori.archivetune.ui.screens.home.genres.GenreColumnsSection
+import moe.rukamori.archivetune.ui.screens.home.layout.HomeBlock
+import moe.rukamori.archivetune.ui.screens.home.layout.HomeLayout
 import moe.rukamori.archivetune.constants.RecapDismissedYearKey
 import moe.rukamori.archivetune.constants.SpotifyAccountAvatarUrlKey
 import moe.rukamori.archivetune.constants.SpotifyAccountNameKey
@@ -74,6 +82,9 @@ internal fun HomeContent(
     onAction: (HomeAction) -> Unit,
     modifier: Modifier = Modifier,
     headerScrollConnection: NestedScrollConnection? = null,
+    homeLayout: HomeLayout = HomeLayout.Default,
+    recommendationBubbleMode: RecommendationBubbleMode = RecommendationBubbleMode.FLOATING,
+    forYouContent: ForYouContent = ForYouContent.Empty,
 ) {
     val db = LocalDatabase.current
     val currentYear = remember { LocalDate.now().year }
@@ -127,7 +138,7 @@ internal fun HomeContent(
                 val isFilterActive = uiState.selectedChip != null
                 val insetsPadding = LocalPlayerAwareWindowInsets.current.asPaddingValues()
                 val isHeroMode = uiState.quickPicksDisplayMode == moe.rukamori.archivetune.constants.QuickPicksDisplayMode.HERO
-                val isHeroPresent = isHeroMode && !isFilterActive && uiState.quickPicks.isNotEmpty()
+                val isHeroPresent = isHeroMode && !isFilterActive && uiState.quickPicks.isNotEmpty() && homeLayout.isVisible(HomeBlock.QUICK_PICKS)
 
                 val headerScrollProgress = BindHeaderScroll(
                     connection = headerScrollConnection,
@@ -158,24 +169,25 @@ internal fun HomeContent(
                     }
 
                     val activeRecapSummary = if (!isFilterActive && dismissedYear != currentYear) recapSummary else null
-                    if (!isHeroPresent && activeRecapSummary != null) {
-                        item(
-                            key = "home_recap_entry",
-                            contentType = "recap_entry",
-                        ) {
-                            RecapHomeEntryCard(
-                                summary = activeRecapSummary,
-                                avatarUrl = effectiveRecapAvatar,
-                                onOpen = { cardBounds, avatarBounds ->
-                                    RecapTransitionState.open(activeRecapSummary.year, cardBounds, avatarBounds)
-                                },
-                                onDismiss = { dismissedYear = currentYear },
-                                modifier = Modifier.animateItem(),
-                            )
+                    val recapItem: () -> Unit = {
+                        if (activeRecapSummary != null) {
+                            item(
+                                key = "home_recap_entry",
+                                contentType = "recap_entry",
+                            ) {
+                                RecapHomeEntryCard(
+                                    summary = activeRecapSummary,
+                                    avatarUrl = effectiveRecapAvatar,
+                                    onOpen = { cardBounds, avatarBounds ->
+                                        RecapTransitionState.open(activeRecapSummary.year, cardBounds, avatarBounds)
+                                    },
+                                    onDismiss = { dismissedYear = currentYear },
+                                    modifier = Modifier.animateItem().revealOnScroll("home_recap_entry"),
+                                )
+                            }
                         }
                     }
-
-                    if (!isFilterActive && uiState.quickPicks.isNotEmpty()) {
+                    val quickPicksItem: () -> Unit = {
                         item(
                             key = "home_quick_picks",
                             contentType = "quick_picks",
@@ -189,134 +201,194 @@ internal fun HomeContent(
                                     navController = navController,
                                     playerConnection = playerConnection,
                                     menuState = menuState,
-                                    modifier = Modifier.animateItem(),
+                                    modifier = Modifier.animateItem().revealOnScroll("home_quick_picks"),
                                 )
                             }
                         }
                     }
 
-                    if (isHeroPresent && activeRecapSummary != null) {
-                        item(
-                            key = "home_recap_entry",
-                            contentType = "recap_entry",
-                        ) {
-                            RecapHomeEntryCard(
-                                summary = activeRecapSummary,
-                                avatarUrl = effectiveRecapAvatar,
-                                onOpen = { cardBounds, avatarBounds ->
-                                    RecapTransitionState.open(activeRecapSummary.year, cardBounds, avatarBounds)
-                                },
-                                onDismiss = { dismissedYear = currentYear },
-                                modifier = Modifier.animateItem(),
-                            )
-                        }
+                    // The Hero carousel doubles as the collapsing header, so it stays pinned on top.
+                    if (isHeroPresent) {
+                        quickPicksItem()
+                        recapItem()
+                    } else {
+                        recapItem()
                     }
 
-                    homeCommunitySection(
-                        uiState = uiState,
-                        mediaContext = mediaContext,
-                    )
-
-                    if (!isFilterActive) {
-                        if (uiState.speedDialItems.isNotEmpty()) {
-                            sectionSpacer("speed_dial")
-                            item(
-                                key = "home_speed_dial_header",
-                                contentType = "section_header",
-                            ) {
-                                HomeSectionHeader(
-                                    title = stringResource(R.string.speed_dial),
-                                    modifier = Modifier.animateItem(),
-                                )
-                            }
-                            item(
-                                key = "home_speed_dial",
-                                contentType = "speed_dial",
-                            ) {
-                                SpeedDialSection(
-                                    speedDialItems = uiState.speedDialItems,
-                                    mediaMetadata = mediaMetadata,
-                                    isPlaying = isPlaying,
-                                    navController = navController,
-                                    playerConnection = playerConnection,
-                                    menuState = menuState,
-                                    scope = scope,
-                                    modifier = Modifier.animateItem(),
-                                )
-                            }
+                    val blocks =
+                        if (isFilterActive) {
+                            homeLayout.visibleOrder.filter { it in HomeLayout.FilterableBlocks }
+                        } else {
+                            homeLayout.visibleOrder
                         }
 
-                        if (uiState.keepListening.isNotEmpty()) {
-                            sectionSpacer("keep_listening")
-                            item(
-                                key = "home_keep_listening_header",
-                                contentType = "section_header",
-                            ) {
-                                HomeSectionHeader(
-                                    title = stringResource(R.string.keep_listening),
-                                    modifier = Modifier.animateItem(),
-                                )
+                    blocks.forEach { block ->
+                        when (block) {
+                            HomeBlock.QUICK_PICKS -> {
+                                // List mode's song columns became the genre columns; its songs now live in the
+                                // "For you" bubble. With the bubble off, the song columns come back so Quick
+                                // Picks are never unreachable.
+                                val isListMode =
+                                    uiState.quickPicksDisplayMode == moe.rukamori.archivetune.constants.QuickPicksDisplayMode.LIST
+                                val showsSongs = !isListMode || recommendationBubbleMode == RecommendationBubbleMode.OFF
+                                if (!isHeroPresent && uiState.quickPicks.isNotEmpty() && showsSongs) {
+                                    quickPicksItem()
+                                }
                             }
-                            item(
-                                key = "home_keep_listening",
-                                contentType = "media_shelf",
-                            ) {
-                                KeepListeningSection(
-                                    keepListening = uiState.keepListening,
-                                    mediaMetadata = mediaMetadata,
-                                    isPlaying = isPlaying,
-                                    navController = navController,
-                                    playerConnection = playerConnection,
-                                    menuState = menuState,
-                                    scope = scope,
-                                    modifier = Modifier.animateItem(),
-                                )
-                            }
-                        }
 
-                        if (uiState.accountPlaylists.isNotEmpty()) {
-                            sectionSpacer("account_playlists")
-                            item(
-                                key = "home_account_playlists",
-                                contentType = "media_shelf",
-                            ) {
-                                Column(modifier = Modifier.animateItem()) {
-                                    AccountPlaylistsTitle(
-                                        accountName = uiState.accountName,
-                                        accountImageUrl = uiState.accountImageUrl,
-                                        onClick = { navController.navigate("account") },
-                                    )
-                                    AccountPlaylistsSection(
+                            HomeBlock.GENRE_COLUMNS -> {
+                                sectionSpacer("genre_columns")
+                                item(
+                                    key = "home_genre_columns",
+                                    contentType = "genre_columns",
+                                ) {
+                                    GenreColumnsSection(
                                         accountPlaylists = uiState.accountPlaylists,
-                                        mediaMetadata = mediaMetadata,
-                                        isPlaying = isPlaying,
                                         navController = navController,
-                                        playerConnection = playerConnection,
-                                        menuState = menuState,
-                                        scope = scope,
+                                        revealState = LocalScrollRevealState.current,
+                                        modifier = Modifier.animateItem().revealOnScroll("home_genre_columns"),
                                     )
                                 }
                             }
+
+                            HomeBlock.RECOMMENDATIONS -> {
+                                if (recommendationBubbleMode == RecommendationBubbleMode.INLINE && !forYouContent.isEmpty) {
+                                    sectionSpacer("for_you")
+                                    item(
+                                        key = "home_for_you",
+                                        contentType = "for_you",
+                                    ) {
+                                        ForYouInlineCard(
+                                            content = forYouContent,
+                                            mediaMetadata = mediaMetadata,
+                                            isPlaying = isPlaying,
+                                            playerConnection = playerConnection,
+                                            navController = navController,
+                                            modifier = Modifier.animateItem().revealOnScroll("home_for_you"),
+                                        )
+                                    }
+                                }
+                            }
+
+                            HomeBlock.COMMUNITY -> {
+                                homeCommunitySection(
+                                    uiState = uiState,
+                                    mediaContext = mediaContext,
+                                )
+                            }
+
+                            HomeBlock.SPEED_DIAL -> {
+                                if (uiState.speedDialItems.isNotEmpty()) {
+                                    sectionSpacer("speed_dial")
+                                    item(
+                                        key = "home_speed_dial_header",
+                                        contentType = "section_header",
+                                    ) {
+                                        HomeSectionHeader(
+                                            title = stringResource(R.string.speed_dial),
+                                            modifier = Modifier.animateItem().revealOnScroll("home_speed_dial_header"),
+                                        )
+                                    }
+                                    item(
+                                        key = "home_speed_dial",
+                                        contentType = "speed_dial",
+                                    ) {
+                                        SpeedDialSection(
+                                            speedDialItems = uiState.speedDialItems,
+                                            mediaMetadata = mediaMetadata,
+                                            isPlaying = isPlaying,
+                                            navController = navController,
+                                            playerConnection = playerConnection,
+                                            menuState = menuState,
+                                            scope = scope,
+                                            modifier = Modifier.animateItem().revealOnScroll("home_speed_dial"),
+                                        )
+                                    }
+                                }
+                            }
+
+                            HomeBlock.KEEP_LISTENING -> {
+                                if (uiState.keepListening.isNotEmpty()) {
+                                    sectionSpacer("keep_listening")
+                                    item(
+                                        key = "home_keep_listening_header",
+                                        contentType = "section_header",
+                                    ) {
+                                        HomeSectionHeader(
+                                            title = stringResource(R.string.keep_listening),
+                                            modifier = Modifier.animateItem().revealOnScroll("home_keep_listening_header"),
+                                        )
+                                    }
+                                    item(
+                                        key = "home_keep_listening",
+                                        contentType = "media_shelf",
+                                    ) {
+                                        KeepListeningSection(
+                                            keepListening = uiState.keepListening,
+                                            mediaMetadata = mediaMetadata,
+                                            isPlaying = isPlaying,
+                                            navController = navController,
+                                            playerConnection = playerConnection,
+                                            menuState = menuState,
+                                            scope = scope,
+                                            modifier = Modifier.animateItem().revealOnScroll("home_keep_listening"),
+                                        )
+                                    }
+                                }
+                            }
+
+                            HomeBlock.ACCOUNT_PLAYLISTS -> {
+                                if (uiState.accountPlaylists.isNotEmpty()) {
+                                    sectionSpacer("account_playlists")
+                                    item(
+                                        key = "home_account_playlists",
+                                        contentType = "media_shelf",
+                                    ) {
+                                        Column(modifier = Modifier.animateItem().revealOnScroll("home_account_playlists")) {
+                                            AccountPlaylistsTitle(
+                                                accountName = uiState.accountName,
+                                                accountImageUrl = uiState.accountImageUrl,
+                                                onClick = { navController.navigate("account") },
+                                            )
+                                            AccountPlaylistsSection(
+                                                accountPlaylists = uiState.accountPlaylists,
+                                                mediaMetadata = mediaMetadata,
+                                                isPlaying = isPlaying,
+                                                navController = navController,
+                                                playerConnection = playerConnection,
+                                                menuState = menuState,
+                                                scope = scope,
+                                            )
+                                        }
+                                    }
+                                }
+                            }
+
+                            HomeBlock.FORGOTTEN_FAVORITES -> {
+                                homeForgottenFavoritesSection(
+                                    uiState = uiState,
+                                    mediaContext = mediaContext,
+                                    forgottenItemWidth = forgottenItemWidth,
+                                    forgottenFavoritesGridState = forgottenFavoritesGridState,
+                                    forgottenSnapLayoutInfoProvider = forgottenSnapLayoutInfoProvider,
+                                )
+                            }
+
+                            HomeBlock.SIMILAR -> {
+                                homeSimilarRecommendationsSection(
+                                    uiState = uiState,
+                                    mediaContext = mediaContext,
+                                )
+                            }
+
+                            HomeBlock.REMOTE_FEED -> {
+                                homeRemoteSections(
+                                    uiState = uiState,
+                                    mediaContext = mediaContext,
+                                )
+                            }
                         }
-
-                        homeForgottenFavoritesSection(
-                            uiState = uiState,
-                            mediaContext = mediaContext,
-                            forgottenItemWidth = forgottenItemWidth,
-                            forgottenFavoritesGridState = forgottenFavoritesGridState,
-                            forgottenSnapLayoutInfoProvider = forgottenSnapLayoutInfoProvider,
-                        )
-
-                        homeSimilarRecommendationsSection(
-                            uiState = uiState,
-                            mediaContext = mediaContext,
-                        )
                     }
-
-                    homeRemoteSections(
-                        uiState = uiState,
-                        mediaContext = mediaContext,
-                    )
 
                     homeLoadingMoreItem(
                         isLoadingMore = uiState.isLoadingMore,

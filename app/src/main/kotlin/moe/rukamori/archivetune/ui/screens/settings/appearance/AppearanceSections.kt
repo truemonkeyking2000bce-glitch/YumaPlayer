@@ -6,6 +6,7 @@
 
 package moe.rukamori.archivetune.ui.screens.settings
 
+import moe.rukamori.archivetune.ui.screens.settings.customize.AppearanceCustomizeSection
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
@@ -23,6 +24,10 @@ internal fun AppearanceSettingsContent(
     Column(
         modifier = modifier,
     ) {
+        AppearanceCustomizeSection(
+            onNavigateThemeBackground = actions.onNavigateThemeBackground,
+            onNavigateHomeLayout = actions.onNavigateHomeLayout,
+        )
         AppearanceThemeSection(
             state = state,
             actions = actions,

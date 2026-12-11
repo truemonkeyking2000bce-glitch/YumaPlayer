@@ -1,0 +1,97 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- YumaPlayer (2026) | Original work by MuwMix / GPL-3.0 License -->
+<resources>
+    <!-- Home blocks -->
+    <string name="home_block_genres_playlists">Genres &amp; playlists</string>
+    <string name="home_block_for_you">For you</string>
+    <string name="home_block_community">Community playlists</string>
+    <string name="home_block_account_playlists">Account playlists</string>
+    <string name="home_block_forgotten_favorites">Forgotten favorites</string>
+    <string name="home_block_similar">Similar to what you play</string>
+    <string name="home_block_remote_feed">YouTube Music feed</string>
+
+    <!-- Genre columns -->
+    <string name="genre_columns_title">Genres</string>
+    <string name="genre_column_genres">Genres</string>
+    <string name="genre_column_playlists">My playlists</string>
+    <string name="genre_column_swap_to_playlists">Show my playlists</string>
+    <string name="genre_column_swap_to_genres">Show genres</string>
+    <string name="genre_column_no_playlists">No playlists yet</string>
+    <string name="genre_column_loading">Loading genres</string>
+
+    <!-- For you bubble -->
+    <string name="for_you_title">For you</string>
+    <string name="for_you_subtitle">Picked from what you play</string>
+    <string name="for_you_open">Open recommendations</string>
+    <string name="for_you_close">Close recommendations</string>
+    <string name="for_you_hide_bubble">Hide bubble</string>
+    <string name="for_you_songs">Songs</string>
+    <string name="for_you_artists">Artists</string>
+    <string name="for_you_more">More like this</string>
+
+    <!-- Service switcher -->
+    <string name="service_switcher_label">Music services</string>
+    <string name="service_youtube_music">YouTube</string>
+    <string name="service_spotify">Spotify</string>
+    <string name="service_local">On device</string>
+    <string name="service_active">Active</string>
+    <string name="service_spotify_connect">Connect</string>
+
+    <!-- Appearance: motion & home -->
+    <string name="settings_motion_title">Motion</string>
+    <string name="settings_animation_intensity">Animations</string>
+    <string name="settings_animation_intensity_desc">Scroll-in effects and transitions</string>
+    <string name="animation_intensity_off">Off</string>
+    <string name="animation_intensity_subtle">Subtle</string>
+    <string name="animation_intensity_full">Full</string>
+    <string name="animation_intensity_system_off">Off because Android\'s \"Remove animations\" setting is on</string>
+    <string name="settings_home_customization">Home</string>
+    <string name="settings_edit_home_layout">Edit home layout</string>
+    <string name="settings_edit_home_layout_desc">Reorder or hide home sections</string>
+    <string name="home_layout_reset">Reset</string>
+    <string name="home_layout_drag_hint">Drag the handle to reorder. Switch a section off to hide it.</string>
+    <string name="home_layout_hero_pinned">Pinned to the top while Quick Picks uses the Hero style</string>
+    <string name="home_layout_move_up">Move up</string>
+    <string name="home_layout_move_down">Move down</string>
+    <string name="settings_recommendation_bubble">For you bubble</string>
+    <string name="recommendation_bubble_floating">Floating</string>
+    <string name="recommendation_bubble_inline">In feed</string>
+    <string name="recommendation_bubble_off">Off</string>
+    <string name="settings_service_switcher">Service switcher</string>
+    <string name="settings_service_switcher_desc">Tap or swipe the bar on Home to switch between YouTube Music, Spotify and on-device music</string>
+
+    <!-- Theme & background hub -->
+    <string name="settings_theme_background">Theme &amp; background</string>
+    <string name="settings_theme_background_desc">Color presets, light or dark, and custom backgrounds</string>
+    <string name="theme_presets">Color presets</string>
+    <string name="theme_preset_album_art">Album art</string>
+    <string name="theme_preset_system">System</string>
+    <string name="theme_preset_rose">Rose</string>
+    <string name="theme_preset_ocean">Ocean</string>
+    <string name="theme_preset_forest">Forest</string>
+    <string name="theme_preset_sunset">Sunset</string>
+    <string name="theme_preset_lavender">Lavender</string>
+    <string name="theme_preset_graphite">Graphite</string>
+    <string name="theme_preset_custom">Custom…</string>
+    <string name="theme_mode">Mode</string>
+    <string name="theme_mode_light">Light</string>
+    <string name="theme_mode_dark">Dark</string>
+    <string name="theme_mode_system">System</string>
+    <string name="theme_mode_amoled">AMOLED</string>
+    <string name="background_type">Background</string>
+    <string name="background_none">None</string>
+    <string name="background_animated">Animated</string>
+    <string name="background_solid">Solid</string>
+    <string name="background_gradient">Gradient</string>
+    <string name="background_image">Image</string>
+    <string name="background_pick_image">Choose image</string>
+    <string name="background_change_image">Change image</string>
+    <string name="background_image_dim">Dim</string>
+    <string name="background_more_animated">More animated styles</string>
+    <string name="background_gradient_dusk">Dusk</string>
+    <string name="background_gradient_aurora">Aurora</string>
+    <string name="background_gradient_ember">Ember</string>
+    <string name="background_gradient_lagoon">Lagoon</string>
+    <string name="background_gradient_midnight">Midnight</string>
+    <string name="background_gradient_bloom">Bloom</string>
+</resources>

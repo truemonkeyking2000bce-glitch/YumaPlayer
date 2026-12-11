@@ -48,7 +48,9 @@ import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.blur
+import androidx.compose.ui.composed
+import androidx.compose.animation.core.snap
+import moe.rukamori.archivetune.ui.theme.LocalDisableAnimations
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.geometry.Offset
@@ -486,14 +488,21 @@ fun YumaKaraokeView(
                     } else {
                         0f
                     }
-                    val animatedBlurDp by animateFloatAsState(
+                    // Kept as State (not delegated) so the radius is only read inside the graphics layer:
+                    // a transition updates the layer without recomposing the line.
+                    val animatedBlurState = animateFloatAsState(
                         targetValue = targetBlurDp,
-                        animationSpec = tween(
-                            durationMillis = (motion.blurTransitionSecs * 1000f).roundToInt(),
-                            easing = easeEasing,
-                        ),
+                        animationSpec = if (LocalDisableAnimations.current) {
+                            snap()
+                        } else {
+                            tween(
+                                durationMillis = (motion.blurTransitionSecs * 1000f).roundToInt(),
+                                easing = easeEasing,
+                            )
+                        },
                         label = "yumaLineBlur",
                     )
+                    val isBlurActive = targetBlurDp > 0.25f || animatedBlurState.value > 0.25f
 
                     val transformOrigin = when (prepared.resolvedAlignment) {
                         YumaLyricsAlignment.Center -> TransformOrigin(0.5f, 0.5f)
@@ -570,8 +579,8 @@ fun YumaKaraokeView(
                             )
                             .padding(horizontal = visual.horizontalPaddingDp.dp)
                             .then(
-                                if (animatedBlurDp > 0.25f) {
-                                    Modifier.blur(animatedBlurDp.dp)
+                                if (isBlurActive) {
+                                    Modifier.steppedBlur { animatedBlurState.value }
                                 } else {
                                     Modifier
                                 },
@@ -762,3 +771,34 @@ private fun maxScrollDurationSec(deltaPx: Float, baseSecs: Double): Double =
         scrollDurationSec(-MAX_SCROLL_STAGGER_REL, deltaPx, baseSecs),
         scrollDurationSec(MAX_SCROLL_STAGGER_REL, deltaPx, baseSecs),
     )
+
+/**
+ * Blur whose radius is read in the draw/layer phase and stepped in 0.5dp increments, so an animating radius
+ * re-creates the RenderEffect only when the visible radius changes instead of on every frame. Matches
+ * Modifier.blur's default rectangle edge treatment. No-op below Android 12, like Modifier.blur.
+ */
+private fun Modifier.steppedBlur(radiusDp: () -> Float): Modifier =
+    composed {
+        val cache = remember { arrayOfNulls<androidx.compose.ui.graphics.RenderEffect>(1) }
+        val cachedStep = remember { intArrayOf(-1) }
+        graphicsLayer {
+            val step = (radiusDp() * 2f).roundToInt().coerceAtLeast(0)
+            if (step == 0) {
+                renderEffect = null
+                clip = false
+            } else {
+                if (step != cachedStep[0]) {
+                    val radiusPx = (step / 2f).dp.toPx()
+                    cache[0] = androidx.compose.ui.graphics.BlurEffect(
+                        radiusPx,
+                        radiusPx,
+                        androidx.compose.ui.graphics.TileMode.Clamp,
+                    )
+                    cachedStep[0] = step
+                }
+                renderEffect = cache[0]
+                shape = androidx.compose.ui.graphics.RectangleShape
+                clip = true
+            }
+        }
+    }

@@ -82,6 +82,9 @@ fun HomeBackgroundSelector(
                 HomeBackgroundStyle.PIXEL_SNOW -> stringResource(R.string.ambient_canvas_pixel_snow)
                 HomeBackgroundStyle.AURORA_SNOW -> stringResource(R.string.ambient_canvas_aurora_snow)
                 HomeBackgroundStyle.DOT_GRID -> stringResource(R.string.ambient_canvas_dot_grid)
+                HomeBackgroundStyle.SOLID -> stringResource(R.string.background_solid)
+                HomeBackgroundStyle.GRADIENT -> stringResource(R.string.background_gradient)
+                HomeBackgroundStyle.IMAGE -> stringResource(R.string.background_image)
             }
         },
     )

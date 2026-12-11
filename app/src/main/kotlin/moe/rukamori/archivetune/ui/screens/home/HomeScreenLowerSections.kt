@@ -42,6 +42,7 @@ import moe.rukamori.archivetune.playback.PlayerConnection
 import moe.rukamori.archivetune.ui.component.ExpressivePullToRefreshBox
 import moe.rukamori.archivetune.ui.component.MenuState
 import androidx.compose.foundation.gestures.snapping.SnapLayoutInfoProvider
+import moe.rukamori.archivetune.ui.motion.revealOnScroll
 
 internal val HomeFeedMaxWidth = 1_200.dp
 internal val HomeSectionSpacing = 18.dp
@@ -73,7 +74,7 @@ internal fun LazyListScope.homeCommunitySection(
             HomePageSectionTitle(
                 section = section,
                 navController = mediaContext.navController,
-                modifier = Modifier.animateItem(),
+                modifier = Modifier.animateItem().revealOnScroll("home_community_header"),
             )
         }
         item(
@@ -83,7 +84,7 @@ internal fun LazyListScope.homeCommunitySection(
             CommunityPlaylistSection(
                 section = section,
                 mediaContext = mediaContext,
-                modifier = Modifier.animateItem(),
+                modifier = Modifier.animateItem().revealOnScroll("home_community"),
             )
         }
     }
@@ -106,7 +107,7 @@ internal fun LazyListScope.homeSimilarRecommendationsSection(
             SimilarRecommendationsTitle(
                 recommendation = recommendation,
                 navController = mediaContext.navController,
-                modifier = Modifier.animateItem(),
+                modifier = Modifier.animateItem().revealOnScroll("home_similar_header_${recommendation.title.id}"),
             )
         }
         item(
@@ -121,7 +122,7 @@ internal fun LazyListScope.homeSimilarRecommendationsSection(
                 playerConnection = mediaContext.playerConnection,
                 menuState = mediaContext.menuState,
                 scope = mediaContext.scope,
-                modifier = Modifier.animateItem(),
+                modifier = Modifier.animateItem().revealOnScroll("home_similar_${recommendation.title.id}"),
             )
         }
     }
@@ -145,7 +146,7 @@ internal fun LazyListScope.homeRemoteSections(
             HomePageSectionTitle(
                 section = section,
                 navController = mediaContext.navController,
-                modifier = Modifier.animateItem(),
+                modifier = Modifier.animateItem().revealOnScroll("home_remote_header_$sectionKey"),
             )
         }
         item(
@@ -160,7 +161,7 @@ internal fun LazyListScope.homeRemoteSections(
                 playerConnection = mediaContext.playerConnection,
                 menuState = mediaContext.menuState,
                 scope = mediaContext.scope,
-                modifier = Modifier.animateItem(),
+                modifier = Modifier.animateItem().revealOnScroll("home_remote_$sectionKey"),
             )
         }
     }
@@ -225,7 +226,7 @@ internal fun LazyListScope.homeForgottenFavoritesSection(
         ) {
             HomeSectionHeader(
                 title = stringResource(R.string.forgotten_favorites),
-                modifier = Modifier.animateItem(),
+                modifier = Modifier.animateItem().revealOnScroll("home_forgotten_favorites_header"),
             )
         }
         item(
@@ -242,7 +243,7 @@ internal fun LazyListScope.homeForgottenFavoritesSection(
                 navController = mediaContext.navController,
                 playerConnection = mediaContext.playerConnection,
                 menuState = mediaContext.menuState,
-                modifier = Modifier.animateItem(),
+                modifier = Modifier.animateItem().revealOnScroll("home_forgotten_favorites"),
             )
         }
     }

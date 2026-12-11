@@ -5,6 +5,7 @@
 
 package moe.rukamori.archivetune.ui.screens.settings
 
+import moe.rukamori.archivetune.ui.screens.settings.customize.CustomizeRoutes
 import android.net.Uri
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -216,6 +217,8 @@ fun AppearanceSettings(navController: NavController) {
                 onSplashOverlayEnabledChange = onSplashOverlayEnabledChange,
                 onSplashShapePreferenceChange = onSplashShapePreferenceChange,
                 onNavigateCanvas = { navController.navigate(AppearanceContract.CANVAS_ROUTE) },
+                onNavigateThemeBackground = { navController.navigate(CustomizeRoutes.THEME_BACKGROUND) },
+                onNavigateHomeLayout = { navController.navigate(CustomizeRoutes.HOME_LAYOUT) },
                 onFontPreferenceChange = onFontPreferenceChange,
                 onPickCustomFont = pickCustomFont,
                 onDotMatrixAccentsChange = onDotMatrixAccentsChange,

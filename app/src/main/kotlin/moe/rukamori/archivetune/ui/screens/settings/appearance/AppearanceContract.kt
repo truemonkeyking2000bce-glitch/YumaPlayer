@@ -73,6 +73,8 @@ data class AppearanceSettingsUiActions(
     val onNavigatePalettePicker: () -> Unit = {},
     val onNavigateGraphics: () -> Unit = {},
     val onNavigateCanvas: () -> Unit = {},
+    val onNavigateThemeBackground: () -> Unit = {},
+    val onNavigateHomeLayout: () -> Unit = {},
     val onDynamicThemeChange: (Boolean) -> Unit = {},
     val onRandomThemeOnStartupChange: (Boolean) -> Unit = {},
     val onDarkModeChange: (DarkMode) -> Unit = {},

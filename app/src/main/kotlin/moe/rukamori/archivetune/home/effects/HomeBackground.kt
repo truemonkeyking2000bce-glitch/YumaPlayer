@@ -49,6 +49,11 @@ fun ScreenBackground(modifier: Modifier = Modifier, isVisible: Boolean = true) {
             }
     ) {
         when (homeBackground.style) {
+            HomeBackgroundStyle.SOLID,
+            HomeBackgroundStyle.GRADIENT,
+            HomeBackgroundStyle.IMAGE -> {
+                CustomScreenBackground(style = homeBackground.style, modifier = Modifier.fillMaxSize())
+            }
             HomeBackgroundStyle.TONAL -> {
                 HomePremiumBackground(
                     blobColor = MaterialTheme.colorScheme.primaryContainer,

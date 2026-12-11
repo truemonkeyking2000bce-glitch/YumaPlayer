@@ -6,6 +6,9 @@
 
 package moe.rukamori.archivetune.ui.navigation
 
+import moe.rukamori.archivetune.ui.screens.settings.customize.CustomizeRoutes
+import moe.rukamori.archivetune.ui.screens.settings.customize.HomeLayoutEditorScreen
+import moe.rukamori.archivetune.ui.screens.settings.customize.ThemeBackgroundScreen
 import android.net.Uri
 import androidx.navigation.NavGraphBuilder
 import androidx.navigation.NavHostController
@@ -76,6 +79,12 @@ internal fun NavGraphBuilder.settingsNavigationRoutes(
     }
     composable("settings/appearance/palette_picker") {
         PalettePickerScreen(navController)
+    }
+    composable(CustomizeRoutes.THEME_BACKGROUND) {
+        ThemeBackgroundScreen(navController)
+    }
+    composable(CustomizeRoutes.HOME_LAYOUT) {
+        HomeLayoutEditorScreen(navController)
     }
     composable("settings/appearance/theme_creator") {
         ThemeCreatorScreen(navController)
