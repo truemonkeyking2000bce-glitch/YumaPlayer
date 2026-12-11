@@ -1014,3 +1014,6 @@ val ActiveModStyleKey = stringPreferencesKey("activeModStyle")
 
 /** JSON list of the user's saved style presets. */
 val ModStylePresetsKey = stringPreferencesKey("modStylePresets")
+
+/** Id of the installed mod pack that is active; empty when mods are off or a studio style is active. */
+val ActiveModPackIdKey = stringPreferencesKey("activeModPackId")

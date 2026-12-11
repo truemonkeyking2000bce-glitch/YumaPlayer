@@ -37,6 +37,7 @@ object CustomizeRoutes {
     const val THEME_BACKGROUND = "settings/appearance/theme_background"
     const val HOME_LAYOUT = "settings/appearance/home_layout"
     const val STYLE_STUDIO = "settings/appearance/style_studio"
+    const val MODS = "settings/appearance/mods"
 }
 
 /**
@@ -49,6 +50,7 @@ internal fun AppearanceCustomizeSection(
     onNavigateHomeLayout: () -> Unit,
     modifier: Modifier = Modifier,
     onNavigateStyleStudio: () -> Unit = {},
+    onNavigateMods: () -> Unit = {},
 ) {
     val context = LocalContext.current
     val currentIntensity = LocalAnimationIntensity.current
@@ -76,6 +78,16 @@ internal fun AppearanceCustomizeSection(
                 description = stringResource(R.string.style_studio_desc),
                 icon = { Icon(painterResource(R.drawable.lyrics), null, modifier = Modifier.size(24.dp)) },
                 onClick = onNavigateStyleStudio,
+                showChevron = true,
+            )
+        }
+
+        item {
+            PreferenceEntry(
+                title = { Text(stringResource(R.string.mods_title)) },
+                description = stringResource(R.string.mods_desc),
+                icon = { Icon(painterResource(R.drawable.auto_awesome), null, modifier = Modifier.size(24.dp)) },
+                onClick = onNavigateMods,
                 showChevron = true,
             )
         }

@@ -28,6 +28,7 @@ internal fun AppearanceSettingsContent(
             onNavigateThemeBackground = actions.onNavigateThemeBackground,
             onNavigateHomeLayout = actions.onNavigateHomeLayout,
             onNavigateStyleStudio = actions.onNavigateStyleStudio,
+            onNavigateMods = actions.onNavigateMods,
         )
         AppearanceThemeSection(
             state = state,

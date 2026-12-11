@@ -69,7 +69,6 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import moe.rukamori.archivetune.LocalAnimationIntensity
 import moe.rukamori.archivetune.R
-import moe.rukamori.archivetune.constants.ActiveModStyleKey
 import moe.rukamori.archivetune.constants.ModStylePresetsKey
 import moe.rukamori.archivetune.mods.LocalActiveModStyle
 import moe.rukamori.archivetune.mods.ModAssetImporter
@@ -78,6 +77,7 @@ import moe.rukamori.archivetune.mods.ModBackground
 import moe.rukamori.archivetune.mods.ModFiles
 import moe.rukamori.archivetune.mods.ModImage
 import moe.rukamori.archivetune.mods.pack.ModPackCodec
+import moe.rukamori.archivetune.mods.pack.ModPacks
 import moe.rukamori.archivetune.mods.pack.ModStylePresets
 import moe.rukamori.archivetune.mods.pack.ModStyleTransfer
 import moe.rukamori.archivetune.mods.rememberActiveModStyle
@@ -255,7 +255,7 @@ fun StyleStudioScreen(navController: NavController) {
                 )
                 OutlinedButton(
                     onClick = {
-                        PreferenceStore.launchEdit(context.dataStore) { this[ActiveModStyleKey] = "" }
+                        ModPacks.turnOff(context)
                         toast(messages.turnedOff)
                     },
                     enabled = active != null,
@@ -263,7 +263,7 @@ fun StyleStudioScreen(navController: NavController) {
                 Button(
                     onClick = {
                         val clean = draft.sanitized()
-                        PreferenceStore.launchEdit(context.dataStore) { this[ActiveModStyleKey] = clean.toJson() }
+                        ModPacks.activateCustom(context, clean)
                         scope.launch { cleanUnusedAssets(context, listOf(clean) + presets + draft) }
                         toast(messages.applied)
                     },

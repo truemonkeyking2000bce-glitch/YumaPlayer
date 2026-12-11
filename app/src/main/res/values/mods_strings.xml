@@ -98,4 +98,25 @@
     <string name="style_thickness">Thickness</string>
     <string name="style_thumb_gif">GIF thumb on the progress bar</string>
     <string name="style_decoration_gif">GIF next to the mini player buttons</string>
+
+    <string name="mods_title">Mods</string>
+    <string name="mods_desc">Install .yumamod packs, switch between them or turn them off</string>
+    <string name="mods_install">Install mod pack</string>
+    <string name="mods_off">Off</string>
+    <string name="mods_off_desc">The app\'s normal look</string>
+    <string name="mods_custom">Studio style</string>
+    <string name="mods_custom_desc">\"%1$s\", made in the studio</string>
+    <string name="mods_installed">Installed</string>
+    <string name="mods_empty">No mod packs yet. Install a .yumamod file, or export one from the studio and share it.</string>
+    <string name="mods_version_by">v%1$s · %2$s</string>
+    <string name="mods_version">v%1$s</string>
+    <string name="mods_has_script">Includes a script (not run yet)</string>
+    <string name="mods_export">Export</string>
+    <string name="mods_delete">Delete</string>
+    <string name="mods_delete_title">Delete \"%1$s\"?</string>
+    <string name="mods_delete_message">The mod and its files are removed from this device.</string>
+    <string name="mods_installed_toast">Installed \"%1$s\"</string>
+    <string name="mods_deleted_toast">Deleted \"%1$s\"</string>
+    <string name="mods_open_studio">Open studio</string>
+    <string name="mods_options">Options for %1$s</string>
 </resources>
