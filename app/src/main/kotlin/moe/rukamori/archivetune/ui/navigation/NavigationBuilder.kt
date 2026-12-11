@@ -9,6 +9,7 @@ package moe.rukamori.archivetune.ui.navigation
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.TopAppBarScrollBehavior
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
 import androidx.navigation.NavGraphBuilder
 import androidx.navigation.NavHostController
@@ -16,6 +17,9 @@ import androidx.navigation.NavType
 import androidx.navigation.navArgument
 import moe.rukamori.archivetune.constants.SpotifyConnectedKey
 import moe.rukamori.archivetune.constants.UseSpotifyHomeKey
+import moe.rukamori.archivetune.constants.ServiceSwitcherEnabledKey
+import moe.rukamori.archivetune.ui.screens.home.services.MusicService
+import moe.rukamori.archivetune.ui.screens.home.services.ServiceSwitcherHost
 import moe.rukamori.archivetune.musicrecognition.MusicRecognitionRoute
 import moe.rukamori.archivetune.ui.screens.Screens
 import moe.rukamori.archivetune.ui.screens.account.AccountScreen
@@ -51,12 +55,21 @@ fun NavGraphBuilder.navigationBuilder(
     searchScrollConnection: NestedScrollConnection? = null,
 ) {
     yumaComposable(Screens.Home.route) {
-        val useSpotify by rememberPreference(UseSpotifyHomeKey, defaultValue = false)
+        var useSpotify by rememberPreference(UseSpotifyHomeKey, defaultValue = false)
         val spotifyConnected by rememberPreference(SpotifyConnectedKey, defaultValue = false)
-        if (useSpotify && spotifyConnected) {
-            SpotifyHomeScreen(navController, headerScrollConnection = homeScrollConnection)
-        } else {
-            HomeScreen(navController, headerScrollConnection = homeScrollConnection)
+        val serviceSwitcherEnabled by rememberPreference(ServiceSwitcherEnabledKey, defaultValue = true)
+        ServiceSwitcherHost(
+            enabled = serviceSwitcherEnabled,
+            spotifyConnected = spotifyConnected,
+            useSpotifyHome = useSpotify,
+            onSelectHomeService = { service -> useSpotify = service == MusicService.SPOTIFY },
+            onOpenLocal = { navController.navigate("local_songs") },
+        ) { showSpotifyHome ->
+            if (showSpotifyHome) {
+                SpotifyHomeScreen(navController, headerScrollConnection = homeScrollConnection)
+            } else {
+                HomeScreen(navController, headerScrollConnection = homeScrollConnection)
+            }
         }
     }
 
