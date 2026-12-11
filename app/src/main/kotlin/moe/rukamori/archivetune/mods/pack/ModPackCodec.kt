@@ -151,6 +151,7 @@ object ModPackCodec {
         manifest: ModManifest,
         style: ModStyle,
         assets: Map<String, ByteArray>,
+        script: String? = null,
     ) {
         require(assets.keys.all(::isAssetEntry)) { "Invalid asset name" }
         ZipOutputStream(output).use { zip ->
@@ -163,6 +164,11 @@ object ModPackCodec {
             for ((name, bytes) in assets) {
                 zip.putNextEntry(ZipEntry(name))
                 zip.write(bytes)
+                zip.closeEntry()
+            }
+            if (script != null) {
+                zip.putNextEntry(ZipEntry(SCRIPT))
+                zip.write(script.encodeToByteArray())
                 zip.closeEntry()
             }
         }
