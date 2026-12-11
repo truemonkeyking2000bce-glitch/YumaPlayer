@@ -64,7 +64,7 @@ object ModAssetValidation {
 
     /**
      * Checks [bytes] as an asset of [kind]: size, real format (magic bytes) and, for images, dimensions.
-     * Returns the real extension, or throws [ModAssetException]. [imageBounds] returns (width, height) of
+     * Returns the real extension, or throws [ModException]. [imageBounds] returns (width, height) of
      * an image without decoding it, or null when it cannot be read.
      */
     fun validatedExtension(
@@ -72,13 +72,13 @@ object ModAssetValidation {
         kind: ModAssetKind,
         imageBounds: (ByteArray) -> Pair<Int, Int>?,
     ): String {
-        if (bytes.size > kind.maxBytes) throw ModAssetException("File is too large")
+        if (bytes.size > kind.maxBytes) throw ModException(ModError.FILE_TOO_LARGE)
         val sniffed = sniffExtension(bytes.copyOf(minOf(bytes.size, 16)))
-        if (sniffed == null || !isAllowed(sniffed, kind)) throw ModAssetException("Unsupported file type")
+        if (sniffed == null || !isAllowed(sniffed, kind)) throw ModException(ModError.UNSUPPORTED_FILE_TYPE)
         if (isImage(sniffed)) {
             val bounds = imageBounds(bytes)
             if (bounds == null || !dimensionsOk(bounds.first, bounds.second)) {
-                throw ModAssetException("Image is too large or damaged")
+                throw ModException(ModError.IMAGE_INVALID)
             }
         }
         return sniffed
@@ -100,8 +100,6 @@ object ModAssetValidation {
     }
 }
 
-class ModAssetException(message: String) : Exception(message)
-
 /** Copies a user-picked file into the mods folder after validating it. Returns the asset reference. */
 object ModAssetImporter {
     suspend fun import(
@@ -112,10 +110,10 @@ object ModAssetImporter {
         withContext(Dispatchers.IO) {
             runCatching {
                 val declaredSize = querySize(context, uri)
-                if (declaredSize != null && declaredSize > kind.maxBytes) throw ModAssetException("File is too large")
+                if (declaredSize != null && declaredSize > kind.maxBytes) throw ModException(ModError.FILE_TOO_LARGE)
                 val bytes =
                     context.contentResolver.openInputStream(uri)?.use { ModAssetValidation.readCapped(it, kind.maxBytes) }
-                        ?: throw ModAssetException("File is too large or unreadable")
+                        ?: throw ModException(ModError.FILE_TOO_LARGE)
                 writeValidated(context, bytes, kind)
             }
         }

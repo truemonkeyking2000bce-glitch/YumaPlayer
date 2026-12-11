@@ -4,6 +4,8 @@
 
 package moe.rukamori.archivetune.mods.pack
 
+import moe.rukamori.archivetune.mods.ModError
+import moe.rukamori.archivetune.mods.ModException
 import android.content.Context
 import android.net.Uri
 import kotlinx.coroutines.Dispatchers
@@ -51,7 +53,7 @@ object ModStyleTransfer {
                 val packStyle = style.mapAssets { packNames[it] }
                 val displayName = style.name.ifBlank { "My style" }
                 val manifest = ModManifest(id = ModPackCodec.idFromName(displayName), name = displayName)
-                val output = context.contentResolver.openOutputStream(target) ?: throw ModPackException("Cannot write the file")
+                val output = context.contentResolver.openOutputStream(target) ?: throw ModException(ModError.CANNOT_WRITE)
                 output.use { ModPackCodec.write(it, manifest, packStyle, assets) }
             }
         }
@@ -62,7 +64,7 @@ object ModStyleTransfer {
     ): Result<ImportedStyle> =
         withContext(Dispatchers.IO) {
             runCatching {
-                val input = context.contentResolver.openInputStream(source) ?: throw ModPackException("Cannot read the file")
+                val input = context.contentResolver.openInputStream(source) ?: throw ModException(ModError.CANNOT_READ)
                 val pack = input.use { ModPackCodec.read(it) }
                 val kinds = assetKinds(pack.style)
                 val stored = HashMap<String, String>()

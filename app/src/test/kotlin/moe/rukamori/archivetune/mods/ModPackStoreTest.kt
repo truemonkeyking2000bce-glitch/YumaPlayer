@@ -6,7 +6,6 @@ package moe.rukamori.archivetune.mods
 
 import moe.rukamori.archivetune.mods.pack.ModManifest
 import moe.rukamori.archivetune.mods.pack.ModPackCodec
-import moe.rukamori.archivetune.mods.pack.ModPackException
 import moe.rukamori.archivetune.mods.pack.ModPackStore
 import moe.rukamori.archivetune.ui.mods.BackgroundSpec
 import moe.rukamori.archivetune.ui.mods.BackgroundType
@@ -99,7 +98,8 @@ class ModPackStoreTest {
         try {
             install(store, bad)
             fail("Expected the install to fail")
-        } catch (_: ModAssetException) {
+        } catch (exception: ModException) {
+            assertEquals(ModError.UNSUPPORTED_FILE_TYPE, exception.error)
         }
         assertNotNull(store.get("neon"))
         assertEquals(2, store.get("neon")!!.style.assetRefs().size)
@@ -113,7 +113,8 @@ class ModPackStoreTest {
         try {
             install(store, pack())
             fail("Expected the install to fail")
-        } catch (_: ModAssetException) {
+        } catch (exception: ModException) {
+            assertEquals(ModError.IMAGE_INVALID, exception.error)
         }
         assertTrue(store.list().isEmpty())
     }
@@ -175,7 +176,8 @@ class ModPackStoreTest {
         try {
             store.export("../x", ByteArrayOutputStream())
             fail("Expected export to fail")
-        } catch (_: ModPackException) {
+        } catch (exception: ModException) {
+            assertEquals(ModError.PACK_NOT_INSTALLED, exception.error)
         }
     }
 
@@ -201,7 +203,8 @@ class ModPackStoreTest {
         try {
             install(store, pack(id = "one-too-many"))
             fail("Expected the install to fail")
-        } catch (_: ModPackException) {
+        } catch (exception: ModException) {
+            assertEquals(ModError.TOO_MANY_PACKS, exception.error)
         }
         install(store, pack(id = "p0", name = "P0 updated"))
         assertEquals("P0 updated", store.get("p0")!!.manifest.name)

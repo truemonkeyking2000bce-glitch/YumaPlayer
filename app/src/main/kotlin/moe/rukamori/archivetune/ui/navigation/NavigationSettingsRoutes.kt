@@ -9,7 +9,7 @@ package moe.rukamori.archivetune.ui.navigation
 import moe.rukamori.archivetune.ui.screens.settings.customize.CustomizeRoutes
 import moe.rukamori.archivetune.ui.screens.settings.customize.HomeLayoutEditorScreen
 import moe.rukamori.archivetune.ui.screens.settings.customize.ThemeBackgroundScreen
-import moe.rukamori.archivetune.ui.screens.settings.customize.studio.ModsScreen
+import moe.rukamori.archivetune.ui.screens.settings.customize.mods.ModsScreen
 import moe.rukamori.archivetune.ui.screens.settings.customize.studio.StyleStudioScreen
 import android.net.Uri
 import androidx.navigation.NavGraphBuilder

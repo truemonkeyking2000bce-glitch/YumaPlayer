@@ -6,7 +6,8 @@ package moe.rukamori.archivetune.mods.pack
 
 import androidx.compose.runtime.Immutable
 import kotlinx.serialization.json.Json
-import moe.rukamori.archivetune.mods.ModAssetException
+import moe.rukamori.archivetune.mods.ModError
+import moe.rukamori.archivetune.mods.ModException
 import moe.rukamori.archivetune.mods.ModAssetValidation
 import moe.rukamori.archivetune.ui.mods.ModStyle
 import java.io.File
@@ -64,13 +65,13 @@ class ModPackStore(
 
     /**
      * Installs (or updates) a pack from a `.yumamod` stream.
-     * @throws ModPackException or [ModAssetException] with a user-readable reason.
+     * @throws ModException with the typed cause.
      */
     fun install(input: InputStream): InstalledModPack {
         val pack = ModPackCodec.read(input)
         val id = pack.manifest.id
-        val finalDir = packDir(id) ?: throw ModPackException("Pack id is not valid")
-        if (!finalDir.exists() && (list().size >= MAX_PACKS)) throw ModPackException("Too many mods installed. Delete one first.")
+        val finalDir = packDir(id) ?: throw ModException(ModError.PACK_BAD_ID)
+        if (!finalDir.exists() && (list().size >= MAX_PACKS)) throw ModException(ModError.TOO_MANY_PACKS)
 
         // Validate every asset by content, and give each a generated name with its real extension.
         val kinds = ModStyleTransfer.assetKinds(pack.style)
@@ -100,12 +101,12 @@ class ModPackStore(
             for ((name, bytes) in storedBytes) File(File(temp, ASSETS_DIR), name).writeBytes(bytes)
             pack.script?.let { File(temp, ModPackCodec.SCRIPT).writeText(it) }
 
-            if (finalDir.exists() && !finalDir.deleteRecursively()) throw ModPackException("Couldn't replace the installed mod")
-            if (!temp.renameTo(finalDir)) throw ModPackException("Couldn't save the mod")
+            if (finalDir.exists() && !finalDir.deleteRecursively()) throw ModException(ModError.CANNOT_WRITE)
+            if (!temp.renameTo(finalDir)) throw ModException(ModError.CANNOT_WRITE)
         } finally {
             if (temp.exists()) temp.deleteRecursively()
         }
-        return load(finalDir) ?: throw ModPackException("Couldn't read the installed mod")
+        return load(finalDir) ?: throw ModException(ModError.PACK_DAMAGED)
     }
 
     fun delete(id: String): Boolean = packDir(id)?.takeIf { it.isDirectory }?.deleteRecursively() == true
@@ -115,8 +116,8 @@ class ModPackStore(
         id: String,
         output: OutputStream,
     ) {
-        val dir = packDir(id)?.takeIf { it.isDirectory } ?: throw ModPackException("Mod is not installed")
-        val pack = load(dir) ?: throw ModPackException("Mod is damaged")
+        val dir = packDir(id)?.takeIf { it.isDirectory } ?: throw ModException(ModError.PACK_NOT_INSTALLED)
+        val pack = load(dir) ?: throw ModException(ModError.PACK_DAMAGED)
         val prefix = "$refPrefix/$id/"
         val assets = LinkedHashMap<String, ByteArray>()
         val packStyle =
