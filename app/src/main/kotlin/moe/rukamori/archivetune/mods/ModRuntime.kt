@@ -114,6 +114,8 @@ fun rememberModAnimationAllowed(): Boolean {
     return intensity != AnimationIntensity.OFF && !powerSave
 }
 
+private const val FRAMES_CACHE_EXTRA = "mod_frames"
+
 /** Shows a mod image or GIF. When [animate] is false the first frame is decoded as a still image. */
 @Composable
 fun ModImage(
@@ -130,6 +132,9 @@ fun ModImage(
                 .Builder(context)
                 .data(file)
                 .crossfade(false)
+                // The still first frame is a cached bitmap. Without a separate key, a later animated
+                // request for the same file hit that cached still frame and the GIF never played.
+                .memoryCacheKeyExtra(FRAMES_CACHE_EXTRA, if (animate) "animated" else "still")
                 .apply { if (!animate) decoderFactory(BitmapFactoryDecoder.Factory()) }
                 .build()
         }
